@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from . import models, database
+from .routers import auth, projects
 
 # Create tables matching our models directly (in prod use Alembic)
 models.Base.metadata.create_all(bind=database.engine)
@@ -16,6 +17,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth.router, prefix="/api")
+app.include_router(projects.router, prefix="/api")
 
 @app.get("/")
 def read_root():

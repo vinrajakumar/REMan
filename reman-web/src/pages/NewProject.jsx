@@ -1,9 +1,22 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { ArrowRight, Save } from 'lucide-react';
 
 export default function NewProject() {
     const navigate = useNavigate();
+    const { user } = useAuth();
+
+    // State for all form fields
+    const [clientName, setClientName] = useState('');
+    const [clientType, setClientType] = useState('');
+    const [primaryEmail, setPrimaryEmail] = useState('');
+    const [projectName, setProjectName] = useState('');
+    const [siteAddress, setSiteAddress] = useState('');
+    const [projectType, setProjectType] = useState('');
+    const [sqFt, setSqFt] = useState('');
+    const [scope, setScope] = useState('');
+
     const [contractVal, setContractVal] = useState('');
     const [contingency, setContingency] = useState('10');
     const [retainage, setRetainage] = useState('10');
@@ -28,6 +41,40 @@ export default function NewProject() {
         }
     };
 
+    const handleSubmit = async () => {
+        const payload = {
+            client_name: clientName,
+            client_type: clientType,
+            primary_contact_email: primaryEmail,
+            name: projectName,
+            site_address: siteAddress,
+            project_type: projectType,
+            square_footage: sqFt ? parseInt(sqFt) : null,
+            description: scope,
+            base_value: base > 0 ? base : null,
+            contingency_pct: cpct,
+            retainage_pct: rpct
+        };
+
+        try {
+            const res = await fetch('http://localhost:8000/api/projects/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${user?.token}`
+                },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                navigate('/onboarding');
+            } else {
+                alert("Failed to create project");
+            }
+        } catch (e) {
+            console.error("Error creating project:", e);
+        }
+    };
+
     return (
         <div className="content" style={{ maxWidth: "720px", paddingBottom: "64px" }}>
             <h2 style={{ marginBottom: "8px", fontSize: "24px", color: "var(--color-text-primary)" }}>New Project Setup</h2>
@@ -42,25 +89,24 @@ export default function NewProject() {
                         <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--amber-600)", color: "white", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>1</div>
                         <div className="section-title">Client</div>
                     </div>
-                    <span className="badge badge-review">Required</span>
                 </div>
                 <div className="two-col" style={{ gap: "16px", marginBottom: "0", gridTemplateColumns: "1fr 1fr" }}>
                     <div className="field-group">
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Client name <span style={{ color: "#D85A30" }}>*</span></label>
-                        <input type="text" placeholder="e.g. Thompson family" style={inputStyle} />
+                        <input type="text" placeholder="e.g. Thompson family" style={inputStyle} value={clientName} onChange={e => setClientName(e.target.value)} />
                     </div>
                     <div className="field-group">
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Client type <span style={{ color: "#D85A30" }}>*</span></label>
-                        <select style={inputStyle}>
+                        <select style={inputStyle} value={clientType} onChange={e => setClientType(e.target.value)}>
                             <option value="">Select type</option>
-                            <option>Homeowner</option>
-                            <option>Investor / developer</option>
-                            <option>Repeat client</option>
+                            <option value="Homeowner">Homeowner</option>
+                            <option value="Investor / developer">Investor / developer</option>
+                            <option value="Repeat client">Repeat client</option>
                         </select>
                     </div>
                     <div className="field-group" style={{ gridColumn: "span 2" }}>
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Primary contact email <span style={{ color: "#D85A30" }}>*</span></label>
-                        <input type="email" placeholder="sarah@example.com" style={inputStyle} />
+                        <input type="email" placeholder="sarah@example.com" style={inputStyle} value={primaryEmail} onChange={e => setPrimaryEmail(e.target.value)} />
                     </div>
                 </div>
             </div>
@@ -72,33 +118,33 @@ export default function NewProject() {
                         <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>2</div>
                         <div className="section-title">Project Site & Scope</div>
                     </div>
-                    <span className="badge badge-review">Required</span>
                 </div>
                 <div className="two-col" style={{ gap: "16px", marginBottom: "16px", gridTemplateColumns: "1fr 1fr" }}>
                     <div className="field-group" style={{ gridColumn: "span 2" }}>
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Project name <span style={{ color: "#D85A30" }}>*</span></label>
-                        <input type="text" placeholder="e.g. Elmwood Custom Home" style={inputStyle} />
+                        <input type="text" placeholder="e.g. Elmwood Custom Home" style={inputStyle} value={projectName} onChange={e => setProjectName(e.target.value)} />
                     </div>
                     <div className="field-group" style={{ gridColumn: "span 2" }}>
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Site address <span style={{ color: "#D85A30" }}>*</span></label>
-                        <input type="text" placeholder="142 Elmwood Drive..." style={inputStyle} />
+                        <input type="text" placeholder="142 Elmwood Drive..." style={inputStyle} value={siteAddress} onChange={e => setSiteAddress(e.target.value)} />
                     </div>
                     <div className="field-group">
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Project type</label>
-                        <select style={inputStyle}>
-                            <option>New construction</option>
-                            <option>Addition</option>
-                            <option>Full renovation</option>
+                        <select style={inputStyle} value={projectType} onChange={e => setProjectType(e.target.value)}>
+                            <option value="">Select type</option>
+                            <option value="New construction">New construction</option>
+                            <option value="Addition">Addition</option>
+                            <option value="Full renovation">Full renovation</option>
                         </select>
                     </div>
                     <div className="field-group">
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Square footage</label>
-                        <input type="number" placeholder="2,400 sq ft" style={inputStyle} />
+                        <input type="number" placeholder="2,400 sq ft" style={inputStyle} value={sqFt} onChange={e => setSqFt(e.target.value)} />
                     </div>
                 </div>
                 <div className="field-group">
                     <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Scope description</label>
-                    <textarea placeholder="Describe the full scope of work..." style={{ ...inputStyle, minHeight: "80px", resize: "vertical" }}></textarea>
+                    <textarea placeholder="Describe the full scope of work..." style={{ ...inputStyle, minHeight: "80px", resize: "vertical" }} value={scope} onChange={e => setScope(e.target.value)}></textarea>
                 </div>
             </div>
 
@@ -154,7 +200,7 @@ export default function NewProject() {
 
             <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end", marginTop: "32px", paddingTop: "24px", borderTop: "1px solid var(--color-border-primary)" }}>
                 <button className="btn"><Save size={16} /> Save draft</button>
-                <button className="btn btn-primary" onClick={() => navigate('/onboarding')}>
+                <button className="btn btn-primary" onClick={handleSubmit}>
                     Create project <ArrowRight size={16} />
                 </button>
             </div>

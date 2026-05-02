@@ -1,4 +1,6 @@
-fastapi[standard]==0.110.0
-sqlalchemy==2.0.29
-asyncpg==0.29.0
-pydantic==2.6.4
+fastapi[standard]
+sqlalchemy
+pg8000
+pydantic
+passlib[bcrypt]
+PyJWT

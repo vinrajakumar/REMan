@@ -1,4 +1,5 @@
 import { Routes, Route } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import Dashboard from './pages/Dashboard';
@@ -7,8 +8,14 @@ import Tasks from './pages/Tasks';
 import Invoices from './pages/Invoices';
 import NewProject from './pages/NewProject';
 import ProjectOnboarding from './pages/ProjectOnboarding';
+import Login from './pages/Login';
 
-function App() {
+export default function App() {
+  const { user, loading } = useAuth();
+
+  if (loading) return null; // Or a nice spinner
+  if (!user) return <Login />;
+
   return (
     <div className="app-shell">
       <Sidebar />
@@ -28,5 +35,3 @@ function App() {
     </div>
   );
 }
-
-export default App;
