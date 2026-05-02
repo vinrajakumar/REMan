@@ -1,0 +1,254 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans, system-ui); }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.project-info { display: flex; flex-direction: column; gap: 3px; }
+.project-name { font-size: 16px; font-weight: 500; color: var(--color-text-primary); }
+.project-meta { font-size: 12px; color: var(--color-text-secondary); }
+.progress-bar-wrap { margin-bottom: 20px; }
+.progress-track { height: 5px; background: var(--color-background-tertiary); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; background: #1D9E75; transition: width .4s; }
+.progress-label { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--color-text-secondary); margin-top: 5px; }
+.phase { margin-bottom: 20px; }
+.phase-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.phase-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.phase-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+.phase-badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 10px; margin-left: auto; }
+.badge-amber { background: #FAEEDA; color: #633806; }
+.badge-teal { background: #E1F5EE; color: #085041; }
+.badge-blue { background: #E6F1FB; color: #0C447C; }
+.badge-gray { background: #F1EFE8; color: #444441; }
+.tasks { display: flex; flex-direction: column; gap: 1px; background: var(--color-border-tertiary); border-radius: 10px; overflow: hidden; border: 0.5px solid var(--color-border-tertiary); }
+.task-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; background: var(--color-background-primary); cursor: pointer; transition: background .12s; }
+.task-row:hover { background: var(--color-background-secondary); }
+.task-row.done { opacity: 0.6; }
+.task-check { width: 18px; height: 18px; border-radius: 5px; border: 0.5px solid var(--color-border-secondary); flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.task-check.checked { background: #1D9E75; border-color: #1D9E75; }
+.task-check svg { width: 10px; height: 10px; }
+.task-body { flex: 1; min-width: 0; }
+.task-title { font-size: 13px; color: var(--color-text-primary); line-height: 1.4; }
+.task-row.done .task-title { text-decoration: line-through; color: var(--color-text-secondary); }
+.task-detail { font-size: 11.5px; color: var(--color-text-secondary); margin-top: 3px; line-height: 1.4; }
+.task-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.owner-pill { font-size: 11px; color: var(--color-text-secondary); white-space: nowrap; }
+.day-badge { font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: 8px; white-space: nowrap; }
+.day-1 { background: #FAECE7; color: #712B13; }
+.day-2 { background: #FAEEDA; color: #633806; }
+.day-3 { background: #E6F1FB; color: #0C447C; }
+.day-7 { background: #F1EFE8; color: #444441; }
+.action-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: #BA7517; background: none; border: none; cursor: pointer; padding: 0; font-family: inherit; margin-top: 4px; }
+.action-btn:hover { color: #854F0B; }
+.divider { height: 0.5px; background: var(--color-border-tertiary); margin: 4px 0 18px; }
+.summary-row { display: flex; gap: 10px; margin-bottom: 20px; }
+.summary-card { flex: 1; background: var(--color-background-secondary); border-radius: 8px; padding: 10px 12px; }
+.summary-val { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.summary-lbl { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+</style>
+
+<h2 class="sr-only">Project onboarding checklist for First Home — VA Family</h2>
+
+<div class="header">
+  <div class="project-info">
+    <div class="project-name">First Home — VA Family</div>
+    <div class="project-meta">Created today · Onboarding in progress</div>
+  </div>
+  <span class="phase-badge badge-amber" style="font-size:12px;padding:4px 12px">Setup phase</span>
+</div>
+
+<div class="progress-bar-wrap">
+  <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  <div class="progress-label"><span id="prog-label">0 of 16 tasks complete</span><span id="prog-pct">0%</span></div>
+</div>
+
+<div class="summary-row">
+  <div class="summary-card"><div class="summary-val" id="s-done">0</div><div class="summary-lbl">Completed</div></div>
+  <div class="summary-card"><div class="summary-val" id="s-today">6</div><div class="summary-lbl">Due today</div></div>
+  <div class="summary-card"><div class="summary-val" id="s-open">16</div><div class="summary-lbl">Total tasks</div></div>
+</div>
+
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-dot" style="background:#D85A30"></div>
+    <div class="phase-title">Day 1 — Internal setup</div>
+    <span class="phase-badge badge-amber">Do today</span>
+  </div>
+  <div class="tasks" id="phase-1">
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Assign project manager and foreman</div>
+        <div class="task-detail">Confirm who owns daily site coordination and client communication</div>
+        <button class="action-btn" onclick="event.stopPropagation();sendPrompt('Who should be the project manager vs site foreman on a residential construction project?')">Role differences ↗</button>
+      </div>
+      <div class="task-right"><span class="owner-pill">Marcus (owner)</span><span class="day-badge day-1">Day 1</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Create project folder structure</div>
+        <div class="task-detail">Plans, permits, contracts, photos, financials, correspondence</div>
+      </div>
+      <div class="task-right"><span class="owner-pill">Sofia (admin)</span><span class="day-badge day-1">Day 1</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Upload signed plans and specifications</div>
+        <div class="task-detail">Reference the plan set date — all future documents should cite this version</div>
+      </div>
+      <div class="task-right"><span class="owner-pill">Sofia (admin)</span><span class="day-badge day-1">Day 1</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Send welcome message to VA Family</div>
+        <div class="task-detail">Introduce the team, confirm contact details, explain what to expect next</div>
+        <button class="action-btn" onclick="event.stopPropagation();sendPrompt('Draft a welcome message to the VA Family for their First Home construction project, introducing the BuildFlow team and explaining next steps')">Draft message ↗</button>
+      </div>
+      <div class="task-right"><span class="owner-pill">Julia (PM)</span><span class="day-badge day-1">Day 1</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Set up client portal access</div>
+        <div class="task-detail">Invite VA Family so they can view progress, approve change orders, and pay invoices</div>
+        <button class="action-btn" onclick="event.stopPropagation();sendPrompt('What should the client portal show for a residential construction project?')">Portal features ↗</button>
+      </div>
+      <div class="task-right"><span class="owner-pill">Sofia (admin)</span><span class="day-badge day-1">Day 1</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Confirm contract is signed by both parties</div>
+        <div class="task-detail">No work or procurement should begin without a fully executed contract</div>
+      </div>
+      <div class="task-right"><span class="owner-pill">Julia (PM)</span><span class="day-badge day-1">Day 1</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-dot" style="background:#BA7517"></div>
+    <div class="phase-title">Day 2–3 — Permits & procurement kickoff</div>
+    <span class="phase-badge badge-blue">This week</span>
+  </div>
+  <div class="tasks" id="phase-2">
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Submit building permit application</div>
+        <div class="task-detail">Track permit number and expected approval date in the project record</div>
+        <button class="action-btn" onclick="event.stopPropagation();sendPrompt('What permits are typically required for new residential construction?')">Permit types ↗</button>
+      </div>
+      <div class="task-right"><span class="owner-pill">Julia (PM)</span><span class="day-badge day-2">Day 2–3</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Order long-lead materials</div>
+        <div class="task-detail">Windows, doors, structural steel, custom cabinetry — anything with 4+ week lead time</div>
+      </div>
+      <div class="task-right"><span class="owner-pill">Marco (foreman)</span><span class="day-badge day-2">Day 2–3</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Confirm subcontractor availability</div>
+        <div class="task-detail">Electrician, plumber, HVAC — lock in schedule before site work begins</div>
+      </div>
+      <div class="task-right"><span class="owner-pill">Marco (foreman)</span><span class="day-badge day-2">Day 2–3</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Collect subcontractor insurance certificates</div>
+        <div class="task-detail">General liability + workers' comp required before any sub sets foot on site</div>
+        <button class="action-btn" onclick="event.stopPropagation();sendPrompt('What insurance should subcontractors carry on a residential construction project?')">Insurance requirements ↗</button>
+      </div>
+      <div class="task-right"><span class="owner-pill">Sofia (admin)</span><span class="day-badge day-2">Day 2–3</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Confirm client allowance selections timeline</div>
+        <div class="task-detail">Set deadlines for tile, fixtures, hardware — late selections delay the schedule</div>
+      </div>
+      <div class="task-right"><span class="owner-pill">Julia (PM)</span><span class="day-badge day-2">Day 2–3</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-dot" style="background:#378ADD"></div>
+    <div class="phase-title">Day 4–7 — Pre-construction meeting</div>
+    <span class="phase-badge badge-blue">This week</span>
+  </div>
+  <div class="tasks" id="phase-3">
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Schedule pre-construction meeting with VA Family</div>
+        <div class="task-detail">Walk site together, confirm scope, review schedule, answer questions before work begins</div>
+        <button class="action-btn" onclick="event.stopPropagation();sendPrompt('What should be covered in a pre-construction meeting with a residential client?')">Meeting agenda ↗</button>
+      </div>
+      <div class="task-right"><span class="owner-pill">Julia (PM)</span><span class="day-badge day-3">Day 4–7</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Set up milestone schedule in app</div>
+        <div class="task-detail">Foundation, framing, rough-in, drywall, finishes, punch list — each with target dates</div>
+      </div>
+      <div class="task-right"><span class="owner-pill">Julia (PM)</span><span class="day-badge day-3">Day 4–7</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Create draw invoice schedule</div>
+        <div class="task-detail">Tie each invoice to a milestone so VA Family knows exactly when payments are due</div>
+      </div>
+      <div class="task-right"><span class="owner-pill">Sofia (admin)</span><span class="day-badge day-3">Day 4–7</span></div>
+    </div>
+    <div class="task-row" onclick="toggle(this)">
+      <div class="task-check"></div>
+      <div class="task-body">
+        <div class="task-title">Site setup — utilities, fencing, portable facilities</div>
+        <div class="task-detail">Temporary power, water, porta-potty, material staging area, site signage</div>
+      </div>
+      <div class="task-right"><span class="owner-pill">Marco (foreman)</span><span class="day-badge day-3">Day 4–7</span></div>
+    </div>
+  </div>
+</div>
+
+<div style="display:flex;gap:8px;justify-content:flex-end;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);margin-top:4px">
+  <button style="padding:7px 14px;font-size:12.5px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;font-family:inherit" onclick="sendPrompt('What should weekly check-ins look like during active construction on the First Home project for VA Family?')">Weekly cadence ↗</button>
+  <button style="padding:7px 14px;font-size:12.5px;border-radius:8px;border:none;background:#BA7517;color:white;font-weight:500;cursor:pointer;font-family:inherit" onclick="sendPrompt('The First Home project for VA Family is fully onboarded — what does the active construction phase tracking look like in BuildFlow?')">Start construction phase ↗</button>
+</div>
+
+<script>
+const TOTAL = 16;
+function toggle(row) {
+  row.classList.toggle('done');
+  const check = row.querySelector('.task-check');
+  check.classList.toggle('checked');
+  if (check.classList.contains('checked')) {
+    check.innerHTML = '<svg viewBox="0 0 10 10" fill="none" stroke="white" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg>';
+  } else {
+    check.innerHTML = '';
+  }
+  updateProgress();
+}
+function updateProgress() {
+  const done = document.querySelectorAll('.task-check.checked').length;
+  const pct = Math.round(done / TOTAL * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = done + ' of ' + TOTAL + ' tasks complete';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('s-done').textContent = done;
+  document.getElementById('s-open').textContent = TOTAL - done;
+  document.getElementById('s-today').textContent = Math.max(0, 6 - document.querySelectorAll('#phase-1 .task-check.checked').length);
+}
+</script>

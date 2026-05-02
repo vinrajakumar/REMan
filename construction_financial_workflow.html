@@ -1,0 +1,274 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.stepper { font-family: var(--font-sans, system-ui); }
+.progress-row { display: flex; align-items: center; gap: 0; margin-bottom: 28px; overflow-x: auto; padding-bottom: 4px; }
+.step-pill { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; }
+.pill-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-secondary); transition: all .2s; }
+.step-pill.active .pill-dot { background: #BA7517; border-color: #BA7517; color: white; }
+.step-pill.done .pill-dot { background: #1D9E75; border-color: #1D9E75; color: white; }
+.pill-label { font-size: 11px; color: var(--color-text-secondary); white-space: nowrap; }
+.step-pill.active .pill-label { color: #BA7517; font-weight: 500; }
+.step-pill.done .pill-label { color: #1D9E75; }
+.connector { flex: 1; height: 1px; background: var(--color-border-tertiary); min-width: 16px; max-width: 40px; margin-top: -16px; }
+.connector.done { background: #1D9E75; }
+.stage-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: 12px; padding: 20px 22px; }
+.stage-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; gap: 12px; }
+.stage-title { font-size: 16px; font-weight: 500; color: var(--color-text-primary); }
+.stage-sub { font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; }
+.stage-badge { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+.fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.field { background: var(--color-background-secondary); border-radius: 8px; padding: 10px 12px; }
+.field-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 3px; }
+.field-value { font-size: 13px; color: var(--color-text-primary); font-weight: 500; }
+.field-note { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+.checklist { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.check-item { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--color-text-secondary); }
+.check-icon { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.check-icon.yes { background: #E1F5EE; }
+.check-icon.no { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); }
+.check-icon svg { width: 10px; height: 10px; }
+.lineitem-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 10px; }
+.lineitem-table th { text-align: left; font-size: 10.5px; font-weight: 500; color: var(--color-text-secondary); padding: 0 8px 6px 0; text-transform: uppercase; letter-spacing: .06em; }
+.lineitem-table td { padding: 6px 8px 6px 0; border-top: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); vertical-align: top; }
+.lineitem-table td.muted { color: var(--color-text-secondary); }
+.delta-pos { color: #D85A30; font-size: 11px; }
+.total-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; color: var(--color-text-secondary); }
+.total-row.grand { font-weight: 500; font-size: 14px; color: var(--color-text-primary); border-top: 0.5px solid var(--color-border-tertiary); padding-top: 8px; margin-top: 4px; }
+.action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.btn { padding: 7px 14px; font-size: 12.5px; border-radius: 8px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; font-family: inherit; }
+.btn:hover { background: var(--color-background-secondary); }
+.btn-primary { background: #BA7517; color: white; border-color: #BA7517; font-weight: 500; }
+.btn-primary:hover { background: #854F0B; border-color: #854F0B; }
+.nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+.nav-hint { font-size: 12px; color: var(--color-text-tertiary); }
+.alert { border-radius: 8px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 14px; }
+.alert-warn { background: #FAEEDA; color: #633806; }
+.alert-info { background: #E6F1FB; color: #0C447C; }
+.alert-success { background: #E1F5EE; color: #085041; }
+.page { display: none; }
+.page.active { display: block; }
+.tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 10px; }
+.tag-amber { background: #FAEEDA; color: #633806; }
+.tag-teal { background: #E1F5EE; color: #085041; }
+.tag-coral { background: #FAECE7; color: #712B13; }
+.tag-blue { background: #E6F1FB; color: #0C447C; }
+.tag-gray { background: #F1EFE8; color: #444441; }
+.divider { height: 0.5px; background: var(--color-border-tertiary); margin: 14px 0; }
+.progress-invoices { display: flex; flex-direction: column; gap: 8px; }
+.pi-row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.pi-bar-wrap { flex: 1; }
+.pi-bar { height: 5px; background: var(--color-background-tertiary); border-radius: 3px; overflow: hidden; }
+.pi-fill { height: 100%; border-radius: 3px; }
+.retainage-box { background: var(--color-background-secondary); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 12.5px; }
+.ret-row { display: flex; justify-content: space-between; padding: 3px 0; color: var(--color-text-secondary); }
+.ret-row.highlight { font-weight: 500; color: var(--color-text-primary); }
+</style>
+
+<div class="stepper">
+  <h2 class="sr-only">Construction financial workflow: estimate through final invoice with retainage release</h2>
+
+  <div class="progress-row" id="progress-row"></div>
+
+  <div id="page-0" class="page">
+    <div class="stage-card">
+      <div class="stage-header">
+        <div><div class="stage-title">Estimate</div><div class="stage-sub">Scope & cost — before work begins</div></div>
+        <span class="stage-badge tag-amber">Pre-contract</span>
+      </div>
+      <div class="alert alert-warn">Estimates expire in 30–60 days. Material costs fluctuate — always include an expiration date.</div>
+      <div class="fields-grid">
+        <div class="field"><div class="field-label">Base scope</div><div class="field-value">$210,000</div><div class="field-note">Labor + materials</div></div>
+        <div class="field"><div class="field-label">Contingency (10%)</div><div class="field-value">$21,000</div><div class="field-note">For unknowns</div></div>
+        <div class="field"><div class="field-label">Tile allowance</div><div class="field-value">$8 / sq ft</div><div class="field-note">Client selects tile</div></div>
+        <div class="field"><div class="field-label">Valid through</div><div class="field-value">Jun 1, 2026</div><div class="field-note">30 days from issue</div></div>
+      </div>
+      <div class="checklist">
+        <div class="check-item"><div class="check-icon yes"><svg viewBox="0 0 10 10" fill="none" stroke="#1D9E75" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg></div>Exclusions listed (permits, engineering, utility hookups)</div>
+        <div class="check-icon no" style="display:none"></div>
+        <div class="check-item"><div class="check-icon yes"><svg viewBox="0 0 10 10" fill="none" stroke="#1D9E75" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg></div>Assumptions stated (based on plans dated Apr 10, 2026)</div>
+        <div class="check-item"><div class="check-icon no"></div>Signed contract — required before work starts</div>
+      </div>
+      <div class="action-row">
+        <button class="btn" onclick="sendPrompt('What exclusions should always be listed in a residential construction estimate?')">Review exclusions ↗</button>
+        <button class="btn btn-primary" onclick="goTo(1)">Convert to contract →</button>
+      </div>
+    </div>
+    <div class="nav-row"><span class="nav-hint">Step 1 of 5</span><button class="btn btn-primary" onclick="goTo(1)">Next: Contract →</button></div>
+  </div>
+
+  <div id="page-1" class="page">
+    <div class="stage-card">
+      <div class="stage-header">
+        <div><div class="stage-title">Signed contract</div><div class="stage-sub">Locks scope, price, schedule & payment terms</div></div>
+        <span class="stage-badge tag-teal">Binding</span>
+      </div>
+      <div class="alert alert-info">Every dollar above this signed amount must have a matching signed change order. No exceptions.</div>
+      <div class="fields-grid">
+        <div class="field"><div class="field-label">Contract value</div><div class="field-value">$231,000</div><div class="field-note">Incl. contingency</div></div>
+        <div class="field"><div class="field-label">Payment schedule</div><div class="field-value">3 draws + final</div><div class="field-note">Milestone-based</div></div>
+        <div class="field"><div class="field-label">Retainage</div><div class="field-value">10%</div><div class="field-note">Held until closeout</div></div>
+        <div class="field"><div class="field-label">Signed</div><div class="field-value">May 2, 2026</div><div class="field-note">Both parties</div></div>
+      </div>
+      <div class="checklist">
+        <div class="check-item"><div class="check-icon yes"><svg viewBox="0 0 10 10" fill="none" stroke="#1D9E75" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg></div>Scope of work attached (drawings + spec sheets)</div>
+        <div class="check-item"><div class="check-icon yes"><svg viewBox="0 0 10 10" fill="none" stroke="#1D9E75" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg></div>Payment terms (net-15 on each draw invoice)</div>
+        <div class="check-item"><div class="check-icon yes"><svg viewBox="0 0 10 10" fill="none" stroke="#1D9E75" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg></div>Change order clause included</div>
+        <div class="check-item"><div class="check-icon yes"><svg viewBox="0 0 10 10" fill="none" stroke="#1D9E75" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg></div>Dispute resolution clause</div>
+      </div>
+      <div class="action-row">
+        <button class="btn" onclick="sendPrompt('What clauses should every residential construction contract include?')">Contract clauses ↗</button>
+        <button class="btn btn-primary" onclick="goTo(2)">Start billing draws →</button>
+      </div>
+    </div>
+    <div class="nav-row"><button class="btn" onclick="goTo(0)">← Back</button><button class="btn btn-primary" onclick="goTo(2)">Next: Change orders →</button></div>
+  </div>
+
+  <div id="page-2" class="page">
+    <div class="stage-card">
+      <div class="stage-header">
+        <div><div class="stage-title">Change orders</div><div class="stage-sub">Any scope or cost change after signing</div></div>
+        <span class="stage-badge tag-coral">Requires approval</span>
+      </div>
+      <div class="alert alert-warn">Never start changed work without a signed change order. Verbal approvals are unenforceable.</div>
+      <table class="lineitem-table">
+        <thead><tr><th>CO#</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>CO-01</td><td>Upgrade tile to 24" porcelain</td><td class="delta-pos">+$4,200</td><td><span class="tag tag-teal">Signed</span></td></tr>
+          <tr><td>CO-02</td><td>Add recessed lighting — main hall</td><td class="delta-pos">+$1,850</td><td><span class="tag tag-teal">Signed</span></td></tr>
+          <tr><td>CO-03</td><td>Credit: omit deck extension</td><td style="color:#1D9E75">–$6,000</td><td><span class="tag tag-teal">Signed</span></td></tr>
+          <tr><td>CO-04</td><td>Extra waterproofing — basement</td><td class="delta-pos">+$2,500</td><td><span class="tag tag-amber">Pending</span></td></tr>
+        </tbody>
+      </table>
+      <div class="divider"></div>
+      <div class="total-row"><span>Original contract</span><span>$231,000</span></div>
+      <div class="total-row"><span>Approved COs</span><span style="color:#D85A30">+$50 net</span></div>
+      <div class="total-row grand"><span>Revised contract total</span><span>$231,050</span></div>
+      <div class="action-row">
+        <button class="btn" onclick="sendPrompt('How should change orders be documented and tracked in a construction app?')">CO workflow ↗</button>
+        <button class="btn btn-primary" onclick="goTo(3)">Issue progress invoices →</button>
+      </div>
+    </div>
+    <div class="nav-row"><button class="btn" onclick="goTo(1)">← Back</button><button class="btn btn-primary" onclick="goTo(3)">Next: Progress invoices →</button></div>
+  </div>
+
+  <div id="page-3" class="page">
+    <div class="stage-card">
+      <div class="stage-header">
+        <div><div class="stage-title">Progress invoices (draws)</div><div class="stage-sub">Billed at milestones, retainage withheld each draw</div></div>
+        <span class="stage-badge tag-blue">In progress</span>
+      </div>
+      <div class="progress-invoices" style="margin-bottom:14px">
+        <div class="pi-row">
+          <span style="font-size:12px;color:var(--color-text-secondary);width:90px">Draw 1</span>
+          <div class="pi-bar-wrap"><div class="pi-bar"><div class="pi-fill" style="width:100%;background:#1D9E75"></div></div></div>
+          <span style="font-size:12px;font-weight:500;width:58px;text-align:right">$57,750</span>
+          <span class="tag tag-teal" style="min-width:52px;justify-content:center">Paid</span>
+        </div>
+        <div class="pi-row">
+          <span style="font-size:12px;color:var(--color-text-secondary);width:90px">Draw 2</span>
+          <div class="pi-bar-wrap"><div class="pi-bar"><div class="pi-fill" style="width:100%;background:#1D9E75"></div></div></div>
+          <span style="font-size:12px;font-weight:500;width:58px;text-align:right">$57,750</span>
+          <span class="tag tag-teal" style="min-width:52px;justify-content:center">Paid</span>
+        </div>
+        <div class="pi-row">
+          <span style="font-size:12px;color:var(--color-text-secondary);width:90px">Draw 3</span>
+          <div class="pi-bar-wrap"><div class="pi-bar"><div class="pi-fill" style="width:60%;background:#BA7517"></div></div></div>
+          <span style="font-size:12px;font-weight:500;width:58px;text-align:right">$57,750</span>
+          <span class="tag tag-amber" style="min-width:52px;justify-content:center">Due</span>
+        </div>
+        <div class="pi-row">
+          <span style="font-size:12px;color:var(--color-text-secondary);width:90px">Final + ret.</span>
+          <div class="pi-bar-wrap"><div class="pi-bar"><div class="pi-fill" style="width:0%;background:#888780"></div></div></div>
+          <span style="font-size:12px;font-weight:500;width:58px;text-align:right">$57,800</span>
+          <span class="tag tag-gray" style="min-width:52px;justify-content:center">Pending</span>
+        </div>
+      </div>
+      <div class="retainage-box">
+        <div class="ret-row"><span>Retainage withheld (10% per draw)</span><span></span></div>
+        <div class="ret-row"><span>Draw 1 + 2 retained</span><span>$11,550 × 2</span></div>
+        <div class="ret-row highlight"><span>Total held to date</span><span>$23,100</span></div>
+        <div class="ret-row" style="margin-top:4px;font-size:11px;color:var(--color-text-tertiary)"><span>Released at final sign-off</span><span></span></div>
+      </div>
+      <div class="action-row">
+        <button class="btn" onclick="sendPrompt('How should retainage be calculated and released in residential construction?')">Retainage rules ↗</button>
+        <button class="btn btn-primary" onclick="goTo(4)">Issue final invoice →</button>
+      </div>
+    </div>
+    <div class="nav-row"><button class="btn" onclick="goTo(2)">← Back</button><button class="btn btn-primary" onclick="goTo(4)">Next: Final invoice →</button></div>
+  </div>
+
+  <div id="page-4" class="page">
+    <div class="stage-card">
+      <div class="stage-header">
+        <div><div class="stage-title">Final invoice + closeout</div><div class="stage-sub">Actuals, retainage release & lien waiver</div></div>
+        <span class="stage-badge tag-teal">Closeout</span>
+      </div>
+      <div class="alert alert-success">All change orders signed. Punch list complete. Ready for final invoice and retainage release.</div>
+      <table class="lineitem-table">
+        <thead><tr><th>Item</th><th>Contract</th><th>Actual</th><th>Variance</th></tr></thead>
+        <tbody>
+          <tr><td>Labor (all phases)</td><td class="muted">$98,000</td><td>$101,200</td><td class="delta-pos">+$3,200</td></tr>
+          <tr><td>Materials</td><td class="muted">$112,000</td><td>$108,400</td><td style="color:#1D9E75">–$3,600</td></tr>
+          <tr><td>Approved COs (net)</td><td class="muted">—</td><td>$50</td><td style="color:var(--color-text-secondary)">—</td></tr>
+          <tr><td>Unused contingency credit</td><td class="muted">$21,000</td><td>—</td><td style="color:#1D9E75">–$20,350</td></tr>
+        </tbody>
+      </table>
+      <div class="divider"></div>
+      <div class="total-row"><span>Subtotal billed</span><span>$209,300</span></div>
+      <div class="total-row"><span>Previously collected (draws 1–3)</span><span>–$150,525</span></div>
+      <div class="total-row"><span>Retainage held</span><span>$23,100</span></div>
+      <div class="total-row grand"><span>Final amount due (incl. retainage)</span><span>$81,875</span></div>
+      <div class="divider"></div>
+      <div class="checklist">
+        <div class="check-item"><div class="check-icon yes"><svg viewBox="0 0 10 10" fill="none" stroke="#1D9E75" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg></div>Punch list signed off by client</div>
+        <div class="check-item"><div class="check-icon yes"><svg viewBox="0 0 10 10" fill="none" stroke="#1D9E75" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg></div>Conditional lien waiver attached</div>
+        <div class="check-item"><div class="check-icon no"></div>Unconditional lien waiver — issued upon payment receipt</div>
+        <div class="check-item"><div class="check-icon no"></div>Certificate of occupancy / final inspection</div>
+      </div>
+      <div class="action-row">
+        <button class="btn" onclick="sendPrompt('What is the difference between a conditional and unconditional lien waiver?')">Lien waivers ↗</button>
+        <button class="btn btn-primary" onclick="sendPrompt('How should the client portal show final invoice and payment status?')">Send to client ↗</button>
+      </div>
+    </div>
+    <div class="nav-row"><button class="btn" onclick="goTo(3)">← Back</button><span class="nav-hint" style="color:#1D9E75;font-weight:500">Project complete</span></div>
+  </div>
+</div>
+
+<script>
+const steps = [
+  { label: 'Estimate' },
+  { label: 'Contract' },
+  { label: 'Change orders' },
+  { label: 'Draw invoices' },
+  { label: 'Final invoice' },
+];
+let current = 0;
+
+function renderProgress() {
+  const row = document.getElementById('progress-row');
+  row.innerHTML = '';
+  steps.forEach((s, i) => {
+    const pill = document.createElement('div');
+    pill.className = 'step-pill' + (i === current ? ' active' : i < current ? ' done' : '');
+    pill.innerHTML = `<div class="pill-dot">${i < current ? '<svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="white" stroke-width="2"><polyline points="2,5 4,7 8,3"/></svg>' : i + 1}</div><span class="pill-label">${s.label}</span>`;
+    pill.onclick = () => goTo(i);
+    row.appendChild(pill);
+    if (i < steps.length - 1) {
+      const c = document.createElement('div');
+      c.className = 'connector' + (i < current ? ' done' : '');
+      row.appendChild(c);
+    }
+  });
+}
+
+function goTo(i) {
+  document.getElementById('page-' + current).classList.remove('active');
+  current = i;
+  document.getElementById('page-' + current).classList.add('active');
+  renderProgress();
+}
+
+renderProgress();
+document.getElementById('page-0').classList.add('active');
+</script>

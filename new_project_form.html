@@ -1,0 +1,397 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans, system-ui); }
+.form-wrap { max-width: 660px; }
+.section { margin-bottom: 24px; }
+.section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.section-num { width: 24px; height: 24px; border-radius: 50%; background: #BA7517; color: white; font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.section-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.section-sub { font-size: 12px; color: var(--color-text-secondary); margin-left: auto; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.span2 { grid-column: span 2; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; color: var(--color-text-secondary); }
+.field label .req { color: #D85A30; margin-left: 2px; }
+.field label .hint { color: var(--color-text-tertiary); font-size: 11px; margin-left: 4px; }
+.field input, .field select, .field textarea { width: 100%; padding: 7px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: 8px; font-size: 13px; background: var(--color-background-primary); color: var(--color-text-primary); font-family: inherit; }
+.field textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #BA7517; box-shadow: 0 0 0 2px rgba(186,117,23,0.15); }
+.radio-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.radio-pill { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0.5px solid var(--color-border-secondary); border-radius: 20px; cursor: pointer; font-size: 12.5px; color: var(--color-text-secondary); transition: all .15s; user-select: none; }
+.radio-pill:has(input:checked) { background: #FAEEDA; border-color: #BA7517; color: #633806; }
+.radio-pill input { display: none; }
+.check-group { display: flex; flex-direction: column; gap: 6px; }
+.check-item { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--color-text-secondary); cursor: pointer; user-select: none; }
+.check-item input[type=checkbox] { width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; accent-color: #BA7517; }
+.budget-preview { background: var(--color-background-secondary); border-radius: 8px; padding: 12px 14px; margin-top: 10px; }
+.budget-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 0; color: var(--color-text-secondary); }
+.budget-row.total { font-weight: 500; font-size: 13.5px; color: var(--color-text-primary); border-top: 0.5px solid var(--color-border-tertiary); padding-top: 8px; margin-top: 4px; }
+.budget-label { font-size: 11px; color: var(--color-text-tertiary); margin-top: 6px; }
+.tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 10px; }
+.tag-amber { background: #FAEEDA; color: #633806; }
+.allowance-row { display: grid; grid-template-columns: 1fr 100px 24px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.allowance-row input { width: 100%; }
+.remove-btn { width: 24px; height: 24px; border-radius: 50%; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-secondary); cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; font-family: inherit; line-height: 1; }
+.remove-btn:hover { background: #FAECE7; border-color: #D85A30; color: #D85A30; }
+.add-link { font-size: 12.5px; color: #BA7517; cursor: pointer; background: none; border: none; font-family: inherit; padding: 0; margin-top: 4px; }
+.add-link:hover { color: #854F0B; }
+.divider { height: 0.5px; background: var(--color-border-tertiary); margin: 6px 0 14px; }
+.action-row { display: flex; gap: 8px; justify-content: flex-end; padding-top: 8px; border-top: 0.5px solid var(--color-border-tertiary); margin-top: 8px; }
+.btn { padding: 8px 16px; font-size: 13px; border-radius: 8px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; font-family: inherit; }
+.btn:hover { background: var(--color-background-secondary); }
+.btn-primary { background: #BA7517; color: white; border-color: #BA7517; font-weight: 500; }
+.btn-primary:hover { background: #854F0B; border-color: #854F0B; }
+.required-note { font-size: 11.5px; color: var(--color-text-tertiary); margin-bottom: 16px; }
+</style>
+
+<h2 class="sr-only">New residential construction project form</h2>
+
+<div class="form-wrap">
+  <p class="required-note">Fields marked <span style="color:#D85A30">*</span> are required</p>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <div class="section-title">Client</div>
+      <span class="section-sub tag tag-amber">Required</span>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>Client name <span class="req">*</span></label>
+        <input type="text" placeholder="e.g. Thompson family" id="client-name" oninput="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Client type <span class="req">*</span></label>
+        <select id="client-type">
+          <option value="">Select type</option>
+          <option>Homeowner</option>
+          <option>Investor / developer</option>
+          <option>Property manager</option>
+          <option>Existing client</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Primary contact email <span class="req">*</span></label>
+        <input type="email" placeholder="sarah@example.com">
+      </div>
+      <div class="field">
+        <label>Primary contact phone</label>
+        <input type="tel" placeholder="(555) 000-0000">
+      </div>
+      <div class="field span2">
+        <label>How did they find you? <span class="hint">Helps track lead sources</span></label>
+        <select>
+          <option value="">Select source</option>
+          <option>Referral — past client</option>
+          <option>Referral — subcontractor</option>
+          <option>Google / online search</option>
+          <option>Nextdoor / social media</option>
+          <option>Yard sign / drive-by</option>
+          <option>Repeat client</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <div class="section-title">Project site</div>
+      <span class="section-sub tag tag-amber">Required</span>
+    </div>
+    <div class="grid2">
+      <div class="field span2">
+        <label>Site address <span class="req">*</span></label>
+        <input type="text" placeholder="142 Elmwood Drive, Springfield, IL 62701">
+      </div>
+      <div class="field">
+        <label>Parcel / APN number <span class="hint">For permits</span></label>
+        <input type="text" placeholder="12-34-567-890">
+      </div>
+      <div class="field">
+        <label>HOA present?</label>
+        <select>
+          <option>No HOA</option>
+          <option>Yes — approval required</option>
+          <option>Yes — FYI only</option>
+          <option>Unknown</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Zoning classification</label>
+        <input type="text" placeholder="e.g. R-1, R-2">
+      </div>
+      <div class="field">
+        <label>Lot size (sq ft)</label>
+        <input type="number" placeholder="7,500">
+      </div>
+      <div class="field span2">
+        <label>Site access notes</label>
+        <textarea placeholder="Gate code, narrow driveway, neighbor restrictions, parking limitations..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <div class="section-title">Project scope</div>
+      <span class="section-sub tag tag-amber">Required</span>
+    </div>
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="field">
+        <label>Project name <span class="req">*</span></label>
+        <input type="text" placeholder="e.g. Elmwood Custom Home" id="proj-name" oninput="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Project type <span class="req">*</span></label>
+        <select id="proj-type" onchange="updatePreview()">
+          <option value="">Select type</option>
+          <option>New construction</option>
+          <option>Addition</option>
+          <option>Full renovation</option>
+          <option>Kitchen / bath remodel</option>
+          <option>Accessory dwelling unit (ADU)</option>
+          <option>Structural repair</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:12px">
+      <label>Work areas <span class="hint">Select all that apply</span></label>
+      <div class="check-group" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px">
+        <label class="check-item"><input type="checkbox"> Foundation / structural</label>
+        <label class="check-item"><input type="checkbox"> Framing</label>
+        <label class="check-item"><input type="checkbox"> Roofing</label>
+        <label class="check-item"><input type="checkbox"> Electrical</label>
+        <label class="check-item"><input type="checkbox"> Plumbing</label>
+        <label class="check-item"><input type="checkbox"> HVAC</label>
+        <label class="check-item"><input type="checkbox"> Insulation / drywall</label>
+        <label class="check-item"><input type="checkbox"> Windows / doors</label>
+        <label class="check-item"><input type="checkbox"> Flooring</label>
+        <label class="check-item"><input type="checkbox"> Cabinetry / millwork</label>
+        <label class="check-item"><input type="checkbox"> Painting</label>
+        <label class="check-item"><input type="checkbox"> Exterior / landscaping</label>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>Square footage</label>
+        <input type="number" placeholder="2,400 sq ft">
+      </div>
+      <div class="field">
+        <label>Stories</label>
+        <select>
+          <option>1 story</option>
+          <option>2 stories</option>
+          <option>3+ stories</option>
+          <option>Split level</option>
+        </select>
+      </div>
+      <div class="field span2">
+        <label>Scope description <span class="req">*</span></label>
+        <textarea style="min-height:80px" placeholder="Describe the full scope of work. Reference plan set or spec sheet if available..."></textarea>
+      </div>
+      <div class="field span2">
+        <label>Known exclusions</label>
+        <textarea placeholder="What is explicitly NOT included? e.g. permits, landscaping, appliances, utility trenching..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <div class="section-title">Schedule</div>
+    </div>
+    <div class="grid3">
+      <div class="field">
+        <label>Estimated start date</label>
+        <input type="date">
+      </div>
+      <div class="field">
+        <label>Estimated duration</label>
+        <select>
+          <option>Select duration</option>
+          <option>Under 1 month</option>
+          <option>1–3 months</option>
+          <option>3–6 months</option>
+          <option>6–12 months</option>
+          <option>12+ months</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Target completion</label>
+        <input type="date">
+      </div>
+      <div class="field span2" style="grid-column:span 3">
+        <label>Schedule constraints <span class="hint">HOA windows, permit timelines, client travel, seasons</span></label>
+        <input type="text" placeholder="e.g. No work before 8am per HOA; client away Aug 1–15">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <div class="section-title">Budget & contract</div>
+      <span class="section-sub tag tag-amber">Required</span>
+    </div>
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="field">
+        <label>Estimated contract value ($) <span class="req">*</span></label>
+        <input type="number" placeholder="210000" id="contract-val" oninput="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Contingency % <span class="hint">Typically 10–15%</span></label>
+        <input type="number" placeholder="10" id="contingency-pct" value="10" min="0" max="50" oninput="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Retainage % <span class="hint">Typically 5–10%</span></label>
+        <input type="number" placeholder="10" id="retainage-pct" value="10" min="0" max="20" oninput="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Payment schedule</label>
+        <select>
+          <option>Milestone draws (recommended)</option>
+          <option>Monthly progress billing</option>
+          <option>Fixed installments</option>
+          <option>50% deposit + balance</option>
+        </select>
+      </div>
+    </div>
+    <div id="budget-preview" class="budget-preview">
+      <div class="budget-row"><span>Base contract value</span><span id="b-base">—</span></div>
+      <div class="budget-row"><span>Contingency</span><span id="b-cont">—</span></div>
+      <div class="budget-row total"><span>Total contract value</span><span id="b-total">—</span></div>
+      <div class="budget-row" style="margin-top:8px"><span>Retainage held (est.)</span><span id="b-ret">—</span></div>
+      <p class="budget-label">Live preview — updates as you type</p>
+    </div>
+    <div style="margin-top:14px">
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px">Allowances <span style="color:var(--color-text-tertiary);font-size:11px">(items client selects — budget placeholder only)</span></div>
+      <div id="allowances">
+        <div class="allowance-row">
+          <input type="text" placeholder="e.g. Tile selection" style="padding:6px 10px;border:0.5px solid var(--color-border-secondary);border-radius:8px;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);font-family:inherit">
+          <input type="text" placeholder="$8/sq ft" style="padding:6px 10px;border:0.5px solid var(--color-border-secondary);border-radius:8px;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);font-family:inherit">
+          <button class="remove-btn" onclick="removeAllowance(this)">×</button>
+        </div>
+      </div>
+      <button class="add-link" onclick="addAllowance()">+ Add allowance item</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <div class="section-title">Team assignment</div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>Project manager</label>
+        <select>
+          <option value="">Assign PM</option>
+          <option>Julia Kim</option>
+          <option>Marcus Hill (owner)</option>
+          <option>Unassigned</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Site foreman</label>
+        <select>
+          <option value="">Assign foreman</option>
+          <option>Marco Reyes</option>
+          <option>Unassigned — assign later</option>
+        </select>
+      </div>
+      <div class="field span2">
+        <label>Subcontractors needed <span class="hint">Flag for scheduling</span></label>
+        <div class="check-group" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px">
+          <label class="check-item"><input type="checkbox"> Electrician</label>
+          <label class="check-item"><input type="checkbox"> Plumber</label>
+          <label class="check-item"><input type="checkbox"> HVAC contractor</label>
+          <label class="check-item"><input type="checkbox"> Concrete / foundation</label>
+          <label class="check-item"><input type="checkbox"> Roofer</label>
+          <label class="check-item"><input type="checkbox"> Painter</label>
+          <label class="check-item"><input type="checkbox"> Cabinet installer</label>
+          <label class="check-item"><input type="checkbox"> Flooring contractor</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <div class="section-title">Documents & notes</div>
+    </div>
+    <div class="grid2">
+      <div class="field span2">
+        <label>Attach files <span class="hint">Plans, specs, photos, survey</span></label>
+        <input type="file" multiple accept=".pdf,.dwg,.jpg,.png,.docx" style="padding:6px 10px">
+      </div>
+      <div class="field">
+        <label>Plan set reference / version</label>
+        <input type="text" placeholder="e.g. Plans dated Apr 10, 2026 — Rev B">
+      </div>
+      <div class="field">
+        <label>Permit status</label>
+        <select>
+          <option>Not yet applied</option>
+          <option>Application in progress</option>
+          <option>Permit approved</option>
+          <option>Permit not required</option>
+        </select>
+      </div>
+      <div class="field span2">
+        <label>Internal notes <span class="hint">Not visible to client</span></label>
+        <textarea placeholder="Anything your team should know — site conditions, client quirks, special considerations..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn" onclick="sendPrompt('What happens after a new construction project is created in the app — what should the setup workflow look like?')">What comes next? ↗</button>
+    <button class="btn">Save draft</button>
+    <button class="btn btn-primary" onclick="handleCreate()">Create project</button>
+  </div>
+</div>
+
+<script>
+function fmt(n) {
+  return isNaN(n) ? '—' : '$' + Math.round(n).toLocaleString();
+}
+function updatePreview() {
+  const base = parseFloat(document.getElementById('contract-val').value) || 0;
+  const cpct = parseFloat(document.getElementById('contingency-pct').value) || 0;
+  const rpct = parseFloat(document.getElementById('retainage-pct').value) || 0;
+  const cont = base * cpct / 100;
+  const total = base + cont;
+  const ret = total * rpct / 100;
+  document.getElementById('b-base').textContent = base ? fmt(base) : '—';
+  document.getElementById('b-cont').textContent = base ? fmt(cont) + ' (' + Math.round(cpct) + '%)' : '—';
+  document.getElementById('b-total').textContent = base ? fmt(total) : '—';
+  document.getElementById('b-ret').textContent = base ? fmt(ret) + ' held back' : '—';
+}
+function addAllowance() {
+  const wrap = document.getElementById('allowances');
+  const row = document.createElement('div');
+  row.className = 'allowance-row';
+  row.innerHTML = '<input type="text" placeholder="e.g. Cabinet hardware" style="padding:6px 10px;border:0.5px solid var(--color-border-secondary);border-radius:8px;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);font-family:inherit"><input type="text" placeholder="$500 lump sum" style="padding:6px 10px;border:0.5px solid var(--color-border-secondary);border-radius:8px;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);font-family:inherit"><button class="remove-btn" onclick="removeAllowance(this)">×</button>';
+  wrap.appendChild(row);
+}
+function removeAllowance(btn) {
+  const rows = document.querySelectorAll('#allowances .allowance-row');
+  if (rows.length > 1) btn.closest('.allowance-row').remove();
+}
+function handleCreate() {
+  const name = document.getElementById('proj-name').value || 'this project';
+  const client = document.getElementById('client-name').value;
+  const msg = client
+    ? 'Project "' + name + '" for ' + client + ' has been created. What should the onboarding workflow look like after a new project is created?'
+    : 'A new construction project has been created. What should the onboarding workflow look like after a new project is created?';
+  sendPrompt(msg);
+}
+</script>

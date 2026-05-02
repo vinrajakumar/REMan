@@ -1,0 +1,548 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --amber-50: #FAEEDA; --amber-100: #FAC775; --amber-400: #BA7517; --amber-600: #854F0B; --amber-800: #633806;
+    --teal-50: #E1F5EE; --teal-400: #1D9E75; --teal-600: #0F6E56; --teal-800: #085041;
+    --coral-50: #FAECE7; --coral-400: #D85A30; --coral-600: #993C1D;
+    --blue-50: #E6F1FB; --blue-400: #378ADD; --blue-600: #185FA5; --blue-800: #0C447C;
+    --gray-50: #F1EFE8; --gray-100: #D3D1C7; --gray-400: #888780; --gray-800: #444441;
+  }
+  body { font-family: var(--font-sans, system-ui); background: transparent; }
+  .app-shell { display: grid; grid-template-columns: 220px 1fr; min-height: 680px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; background: var(--color-background-primary); }
+  .sidebar { background: var(--color-background-secondary); border-right: 0.5px solid var(--color-border-tertiary); display: flex; flex-direction: column; padding: 0; }
+  .sidebar-logo { padding: 20px 16px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .logo-mark { display: flex; align-items: center; gap: 8px; }
+  .logo-icon { width: 32px; height: 32px; background: var(--amber-400); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 18px; height: 18px; fill: white; }
+  .logo-text { font-size: 15px; font-weight: 500; color: var(--color-text-primary); line-height: 1; }
+  .logo-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+  .nav-section { padding: 12px 8px; flex: 1; }
+  .nav-label { font-size: 10px; font-weight: 500; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.08em; padding: 0 8px; margin-bottom: 4px; margin-top: 12px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--border-radius-md); cursor: pointer; font-size: 13.5px; color: var(--color-text-secondary); transition: background 0.15s; margin-bottom: 1px; }
+  .nav-item:hover { background: var(--color-background-tertiary); color: var(--color-text-primary); }
+  .nav-item.active { background: var(--amber-50); color: var(--amber-600); font-weight: 500; }
+  .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.7; }
+  .nav-item.active svg { opacity: 1; }
+  .nav-badge { margin-left: auto; background: var(--amber-100); color: var(--amber-600); font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 10px; }
+  .sidebar-user { padding: 12px 16px; border-top: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--teal-400); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: white; flex-shrink: 0; }
+  .avatar-info { flex: 1; min-width: 0; }
+  .avatar-name { font-size: 12.5px; font-weight: 500; color: var(--color-text-primary); }
+  .avatar-role { font-size: 11px; color: var(--color-text-secondary); }
+  .main { overflow-y: auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .topbar-title { font-size: 17px; font-weight: 500; color: var(--color-text-primary); }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+  .btn { padding: 7px 14px; font-size: 13px; border-radius: var(--border-radius-md); cursor: pointer; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-family: inherit; transition: background 0.12s; }
+  .btn:hover { background: var(--color-background-secondary); }
+  .btn-primary { background: var(--amber-400); color: white; border-color: var(--amber-400); font-weight: 500; }
+  .btn-primary:hover { background: var(--amber-600); border-color: var(--amber-600); }
+  .content { padding: 24px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+  .stat-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .stat-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); line-height: 1; }
+  .stat-delta { font-size: 11.5px; margin-top: 4px; }
+  .stat-delta.up { color: var(--teal-600); }
+  .stat-delta.warn { color: var(--coral-400); }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .section-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; }
+  .project-list { display: flex; flex-direction: column; gap: 0; }
+  .project-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .project-row:last-child { border-bottom: none; }
+  .project-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .project-info { flex: 1; min-width: 0; }
+  .project-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .project-client { font-size: 12px; color: var(--color-text-secondary); }
+  .progress-wrap { width: 80px; }
+  .progress-bar { height: 4px; background: var(--color-background-tertiary); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 2px; }
+  .progress-pct { font-size: 11px; color: var(--color-text-secondary); text-align: right; margin-top: 2px; }
+  .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 10px; }
+  .badge-active { background: var(--teal-50); color: var(--teal-600); }
+  .badge-review { background: var(--amber-50); color: var(--amber-600); }
+  .badge-hold { background: var(--gray-50); color: var(--gray-400); }
+  .badge-overdue { background: var(--coral-50); color: var(--coral-600); }
+  .task-list { display: flex; flex-direction: column; gap: 0; }
+  .task-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .task-row:last-child { border-bottom: none; }
+  .task-check { width: 15px; height: 15px; border: 0.5px solid var(--color-border-secondary); border-radius: 4px; flex-shrink: 0; margin-top: 1px; }
+  .task-body { flex: 1; min-width: 0; }
+  .task-title { font-size: 13px; color: var(--color-text-primary); }
+  .task-meta { font-size: 11.5px; color: var(--color-text-secondary); margin-top: 2px; }
+  .task-prio { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .activity-list { display: flex; flex-direction: column; gap: 0; }
+  .activity-row { display: flex; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 12.5px; }
+  .activity-row:last-child { border-bottom: none; }
+  .activity-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-border-secondary); flex-shrink: 0; margin-top: 5px; }
+  .activity-text { color: var(--color-text-secondary); line-height: 1.5; }
+  .activity-text strong { color: var(--color-text-primary); font-weight: 500; }
+  .activity-time { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+  .tab-bar { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .tab { padding: 8px 14px; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -0.5px; }
+  .tab.active { color: var(--amber-600); border-bottom-color: var(--amber-400); font-weight: 500; }
+  .view-toggle { display: flex; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 2px; gap: 2px; }
+  .view-btn { padding: 5px 10px; font-size: 12px; border-radius: 6px; border: none; background: transparent; color: var(--color-text-secondary); cursor: pointer; font-family: inherit; }
+  .view-btn.active { background: var(--color-background-primary); color: var(--color-text-primary); border: 0.5px solid var(--color-border-tertiary); }
+  .page { display: none; }
+  .page.active { display: block; }
+  .fullwidth-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; margin-bottom: 16px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; font-weight: 500; color: var(--color-text-secondary); padding: 0 12px 10px 0; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+  td { padding: 10px 12px 10px 0; border-top: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); vertical-align: middle; }
+  .client-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; color: white; flex-shrink: 0; }
+  .client-row { display: flex; align-items: center; gap: 8px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 12px; color: var(--color-text-secondary); }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 7px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 13px; background: var(--color-background-primary); color: var(--color-text-primary); font-family: inherit; }
+  .form-group textarea { resize: vertical; min-height: 72px; }
+  .invoice-totals { margin-left: auto; width: 200px; margin-top: 12px; }
+  .invoice-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; color: var(--color-text-secondary); }
+  .invoice-row.total { font-weight: 500; color: var(--color-text-primary); font-size: 14px; border-top: 0.5px solid var(--color-border-tertiary); margin-top: 4px; padding-top: 8px; }
+  .team-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .team-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; text-align: center; }
+  .team-avatar-lg { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; color: white; margin: 0 auto 10px; }
+  .team-name { font-size: 13.5px; font-weight: 500; color: var(--color-text-primary); }
+  .team-role { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+  .team-stats { display: flex; gap: 12px; justify-content: center; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--color-border-tertiary); }
+  .team-stat { font-size: 11px; color: var(--color-text-secondary); text-align: center; }
+  .team-stat-val { font-size: 14px; font-weight: 500; color: var(--color-text-primary); display: block; }
+</style>
+
+<h2 class="sr-only">BuildFlow — residential construction business management app prototype</h2>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22" fill="none" stroke="white" stroke-width="2"/></svg>
+        </div>
+        <div>
+          <div class="logo-text">BuildFlow</div>
+          <div class="logo-sub">Construction Management</div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-item active" onclick="showPage('dashboard', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-label">Operations</div>
+      <div class="nav-item" onclick="showPage('projects', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20M6 20V8l6-6 6 6v12M10 20v-5h4v5"/></svg>
+        Projects
+        <span class="nav-badge">8</span>
+      </div>
+      <div class="nav-item" onclick="showPage('tasks', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Tasks
+        <span class="nav-badge">14</span>
+      </div>
+      <div class="nav-item" onclick="showPage('team', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        Team & Subs
+      </div>
+      <div class="nav-label">Finance</div>
+      <div class="nav-item" onclick="showPage('invoices', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Estimates & Invoices
+      </div>
+      <div class="nav-label">Relationships</div>
+      <div class="nav-item" onclick="showPage('clients', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Clients
+      </div>
+    </div>
+    <div class="sidebar-user">
+      <div class="avatar">MH</div>
+      <div class="avatar-info">
+        <div class="avatar-name">Marcus Hill</div>
+        <div class="avatar-role">Owner / Admin</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- Dashboard -->
+    <div id="page-dashboard" class="page active">
+      <div class="topbar">
+        <div class="topbar-title">Good morning, Marcus</div>
+        <div class="topbar-actions">
+          <button class="btn" onclick="sendPrompt('What features should the reports section include for a construction business?')">Reports ↗</button>
+          <button class="btn btn-primary" onclick="sendPrompt('What information is needed to create a new construction project?')">+ New project ↗</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Active projects</div>
+            <div class="stat-value">8</div>
+            <div class="stat-delta up">+2 this month</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Revenue (YTD)</div>
+            <div class="stat-value">$1.24M</div>
+            <div class="stat-delta up">+18% vs last year</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Open invoices</div>
+            <div class="stat-value">$186K</div>
+            <div class="stat-delta warn">3 overdue</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Tasks due today</div>
+            <div class="stat-value">14</div>
+            <div class="stat-delta warn">6 unassigned</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="section-header">
+              <div class="section-title">Active projects</div>
+              <span class="badge badge-active">8 ongoing</span>
+            </div>
+            <div class="project-list">
+              <div class="project-row">
+                <div class="project-dot" style="background: var(--teal-400)"></div>
+                <div class="project-info">
+                  <div class="project-name">Elmwood Custom Home</div>
+                  <div class="project-client">Thompson family</div>
+                </div>
+                <div class="progress-wrap">
+                  <div class="progress-bar"><div class="progress-fill" style="width:72%;background:var(--teal-400)"></div></div>
+                  <div class="progress-pct">72%</div>
+                </div>
+                <span class="badge badge-active">Active</span>
+              </div>
+              <div class="project-row">
+                <div class="project-dot" style="background: var(--amber-400)"></div>
+                <div class="project-info">
+                  <div class="project-name">Riverside Addition</div>
+                  <div class="project-client">Garcia residence</div>
+                </div>
+                <div class="progress-wrap">
+                  <div class="progress-bar"><div class="progress-fill" style="width:45%;background:var(--amber-400)"></div></div>
+                  <div class="progress-pct">45%</div>
+                </div>
+                <span class="badge badge-review">Review</span>
+              </div>
+              <div class="project-row">
+                <div class="project-dot" style="background: var(--coral-400)"></div>
+                <div class="project-info">
+                  <div class="project-name">Lakewood Renovation</div>
+                  <div class="project-client">Park family</div>
+                </div>
+                <div class="progress-wrap">
+                  <div class="progress-bar"><div class="progress-fill" style="width:28%;background:var(--coral-400)"></div></div>
+                  <div class="progress-pct">28%</div>
+                </div>
+                <span class="badge badge-overdue">Delayed</span>
+              </div>
+              <div class="project-row">
+                <div class="project-dot" style="background: var(--blue-400)"></div>
+                <div class="project-info">
+                  <div class="project-name">Hillcrest New Build</div>
+                  <div class="project-client">Chen family</div>
+                </div>
+                <div class="progress-wrap">
+                  <div class="progress-bar"><div class="progress-fill" style="width:91%;background:var(--blue-400)"></div></div>
+                  <div class="progress-pct">91%</div>
+                </div>
+                <span class="badge badge-active">Active</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <div class="section-title">Tasks due today</div>
+              <span style="font-size:12px;color:var(--color-text-secondary)">14 total</span>
+            </div>
+            <div class="task-list">
+              <div class="task-row">
+                <div class="task-check"></div>
+                <div class="task-body">
+                  <div class="task-title">Inspect Elmwood framing — final sign-off</div>
+                  <div class="task-meta">Elmwood Custom Home · Marco (foreman)</div>
+                </div>
+                <div class="task-prio" style="background:var(--coral-400)"></div>
+              </div>
+              <div class="task-row">
+                <div class="task-check"></div>
+                <div class="task-body">
+                  <div class="task-title">Send invoice #1048 to Garcia</div>
+                  <div class="task-meta">Riverside Addition · Admin</div>
+                </div>
+                <div class="task-prio" style="background:var(--amber-400)"></div>
+              </div>
+              <div class="task-row">
+                <div class="task-check" style="background:var(--teal-50);border-color:var(--teal-400)"></div>
+                <div class="task-body" style="text-decoration:line-through;opacity:0.5">
+                  <div class="task-title">Deliver lumber — Hillcrest site</div>
+                  <div class="task-meta">Hillcrest New Build · Crew B</div>
+                </div>
+                <div class="task-prio" style="background:var(--teal-400)"></div>
+              </div>
+              <div class="task-row">
+                <div class="task-check"></div>
+                <div class="task-body">
+                  <div class="task-title">Schedule concrete pour — Lakewood</div>
+                  <div class="task-meta">Lakewood Renovation · Unassigned</div>
+                </div>
+                <div class="task-prio" style="background:var(--coral-400)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">Recent activity</div>
+          </div>
+          <div class="activity-list">
+            <div class="activity-row"><div class="activity-dot" style="background:var(--teal-400)"></div><div><div class="activity-text"><strong>Marco Reyes</strong> uploaded 4 site photos — Elmwood framing inspection</div><div class="activity-time">Today, 8:42 AM</div></div></div>
+            <div class="activity-row"><div class="activity-dot" style="background:var(--amber-400)"></div><div><div class="activity-text"><strong>Invoice #1047</strong> marked paid — $42,800 received from Thompson family</div><div class="activity-time">Yesterday, 4:15 PM</div></div></div>
+            <div class="activity-row"><div class="activity-dot" style="background:var(--coral-400)"></div><div><div class="activity-text"><strong>Lakewood Renovation</strong> flagged as delayed — permit approval pending</div><div class="activity-time">Yesterday, 11:00 AM</div></div></div>
+            <div class="activity-row"><div class="activity-dot"></div><div><div class="activity-text"><strong>Chen family</strong> approved change order #3 — $8,500 additional scope</div><div class="activity-time">May 1, 2:30 PM</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Projects -->
+    <div id="page-projects" class="page">
+      <div class="topbar">
+        <div class="topbar-title">Projects</div>
+        <div class="topbar-actions">
+          <div class="view-toggle">
+            <button class="view-btn active">List</button>
+            <button class="view-btn">Board</button>
+            <button class="view-btn">Calendar</button>
+          </div>
+          <button class="btn btn-primary" onclick="sendPrompt('What fields should a new residential construction project form include?')">+ New project ↗</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="tab-bar">
+          <div class="tab active">All projects (8)</div>
+          <div class="tab">Active (5)</div>
+          <div class="tab">Bidding (2)</div>
+          <div class="tab">Completed (12)</div>
+        </div>
+        <div class="fullwidth-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Project</th><th>Client</th><th>Type</th><th>Value</th><th>Progress</th><th>Due date</th><th>Status</th>
+              </tr></thead>
+              <tbody>
+                <tr><td><strong>Elmwood Custom Home</strong><br><span style="font-size:11px;color:var(--color-text-secondary)">142 Elmwood Dr</span></td><td>Thompson family</td><td>New build</td><td>$580K</td><td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="width:60px"><div class="progress-fill" style="width:72%;background:var(--teal-400)"></div></div><span style="font-size:11px">72%</span></div></td><td>Aug 15</td><td><span class="badge badge-active">Active</span></td></tr>
+                <tr><td><strong>Riverside Addition</strong><br><span style="font-size:11px;color:var(--color-text-secondary)">88 River Rd</span></td><td>Garcia residence</td><td>Addition</td><td>$210K</td><td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="width:60px"><div class="progress-fill" style="width:45%;background:var(--amber-400)"></div></div><span style="font-size:11px">45%</span></div></td><td>Sep 30</td><td><span class="badge badge-review">Review</span></td></tr>
+                <tr><td><strong>Hillcrest New Build</strong><br><span style="font-size:11px;color:var(--color-text-secondary)">55 Hillcrest Ave</span></td><td>Chen family</td><td>New build</td><td>$920K</td><td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="width:60px"><div class="progress-fill" style="width:91%;background:var(--blue-400)"></div></div><span style="font-size:11px">91%</span></div></td><td>May 20</td><td><span class="badge badge-active">Active</span></td></tr>
+                <tr><td><strong>Lakewood Renovation</strong><br><span style="font-size:11px;color:var(--color-text-secondary)">301 Lake St</span></td><td>Park family</td><td>Renovation</td><td>$145K</td><td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="width:60px"><div class="progress-fill" style="width:28%;background:var(--coral-400)"></div></div><span style="font-size:11px">28%</span></div></td><td>Jul 1</td><td><span class="badge badge-overdue">Delayed</span></td></tr>
+                <tr><td><strong>Maple Street Duplex</strong><br><span style="font-size:11px;color:var(--color-text-secondary)">12 Maple St</span></td><td>Nguyen investment</td><td>New build</td><td>$680K</td><td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="width:60px"><div class="progress-fill" style="width:10%;background:var(--gray-400)"></div></div><span style="font-size:11px">10%</span></div></td><td>Dec 15</td><td><span class="badge badge-hold">Planning</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tasks -->
+    <div id="page-tasks" class="page">
+      <div class="topbar">
+        <div class="topbar-title">Tasks</div>
+        <div class="topbar-actions">
+          <button class="btn" onclick="sendPrompt('How should task assignment and priority work for a construction crew scheduling system?')">Scheduling ↗</button>
+          <button class="btn btn-primary">+ Add task</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="tab-bar">
+          <div class="tab active">All tasks (14)</div>
+          <div class="tab">My tasks (6)</div>
+          <div class="tab">Unassigned (6)</div>
+          <div class="tab">Completed</div>
+        </div>
+        <div class="fullwidth-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Task</th><th>Project</th><th>Assigned to</th><th>Due</th><th>Priority</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Inspect Elmwood framing</td><td>Elmwood Custom Home</td><td>Marco Reyes</td><td>Today</td><td><span class="badge badge-overdue">High</span></td><td><span class="badge badge-review">In progress</span></td></tr>
+                <tr><td>Send invoice #1048</td><td>Riverside Addition</td><td>Admin</td><td>Today</td><td><span class="badge badge-review">Medium</span></td><td><span class="badge badge-hold">Pending</span></td></tr>
+                <tr><td>Schedule concrete pour</td><td>Lakewood Renovation</td><td>—</td><td>Today</td><td><span class="badge badge-overdue">High</span></td><td><span class="badge badge-overdue">Unassigned</span></td></tr>
+                <tr><td>Electrical rough-in — Hillcrest</td><td>Hillcrest New Build</td><td>J. Electric (sub)</td><td>May 5</td><td><span class="badge badge-review">Medium</span></td><td><span class="badge badge-hold">Scheduled</span></td></tr>
+                <tr><td>Permit application — Maple</td><td>Maple Street Duplex</td><td>Admin</td><td>May 6</td><td><span class="badge badge-hold">Low</span></td><td><span class="badge badge-hold">Not started</span></td></tr>
+                <tr><td>Final walkthrough — Hillcrest</td><td>Hillcrest New Build</td><td>Marcus H.</td><td>May 18</td><td><span class="badge badge-overdue">High</span></td><td><span class="badge badge-hold">Scheduled</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Team -->
+    <div id="page-team" class="page">
+      <div class="topbar">
+        <div class="topbar-title">Team & subcontractors</div>
+        <div class="topbar-actions">
+          <button class="btn btn-primary" onclick="sendPrompt('What information should be tracked for subcontractors in a construction management app?')">+ Add member ↗</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="tab-bar">
+          <div class="tab active">Employees (6)</div>
+          <div class="tab">Subcontractors (11)</div>
+          <div class="tab">Availability</div>
+        </div>
+        <div class="team-grid">
+          <div class="team-card">
+            <div class="team-avatar-lg" style="background:var(--teal-400)">MR</div>
+            <div class="team-name">Marco Reyes</div>
+            <div class="team-role">Site Foreman</div>
+            <div class="team-stats">
+              <div class="team-stat"><span class="team-stat-val">3</span>Projects</div>
+              <div class="team-stat"><span class="team-stat-val">8</span>Tasks</div>
+              <div class="team-stat"><span class="team-stat-val badge badge-active" style="display:inline-flex">Active</span>Status</div>
+            </div>
+          </div>
+          <div class="team-card">
+            <div class="team-avatar-lg" style="background:var(--blue-400)">JK</div>
+            <div class="team-name">Julia Kim</div>
+            <div class="team-role">Project Manager</div>
+            <div class="team-stats">
+              <div class="team-stat"><span class="team-stat-val">5</span>Projects</div>
+              <div class="team-stat"><span class="team-stat-val">12</span>Tasks</div>
+              <div class="team-stat"><span class="team-stat-val badge badge-active" style="display:inline-flex">Active</span>Status</div>
+            </div>
+          </div>
+          <div class="team-card">
+            <div class="team-avatar-lg" style="background:var(--amber-400)">DC</div>
+            <div class="team-name">Diego Cruz</div>
+            <div class="team-role">Electrician (sub)</div>
+            <div class="team-stats">
+              <div class="team-stat"><span class="team-stat-val">2</span>Projects</div>
+              <div class="team-stat"><span class="team-stat-val">4</span>Tasks</div>
+              <div class="team-stat"><span class="team-stat-val badge badge-hold" style="display:inline-flex">Standby</span>Status</div>
+            </div>
+          </div>
+          <div class="team-card">
+            <div class="team-avatar-lg" style="background:var(--coral-400)">PL</div>
+            <div class="team-name">Pete Liu</div>
+            <div class="team-role">Plumber (sub)</div>
+            <div class="team-stats">
+              <div class="team-stat"><span class="team-stat-val">1</span>Projects</div>
+              <div class="team-stat"><span class="team-stat-val">3</span>Tasks</div>
+              <div class="team-stat"><span class="team-stat-val badge badge-review" style="display:inline-flex">Busy</span>Status</div>
+            </div>
+          </div>
+          <div class="team-card">
+            <div class="team-avatar-lg" style="background:var(--gray-400)">SA</div>
+            <div class="team-name">Sofia Alvarez</div>
+            <div class="team-role">Office Admin</div>
+            <div class="team-stats">
+              <div class="team-stat"><span class="team-stat-val">8</span>Projects</div>
+              <div class="team-stat"><span class="team-stat-val">20</span>Tasks</div>
+              <div class="team-stat"><span class="team-stat-val badge badge-active" style="display:inline-flex">Active</span>Status</div>
+            </div>
+          </div>
+          <div class="team-card" style="border-style:dashed;display:flex;align-items:center;justify-content:center;cursor:pointer" onclick="sendPrompt('What details are needed when onboarding a new subcontractor for a construction company?')">
+            <div style="text-align:center;color:var(--color-text-secondary)">
+              <div style="font-size:24px;margin-bottom:6px">+</div>
+              <div style="font-size:13px">Add member ↗</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invoices -->
+    <div id="page-invoices" class="page">
+      <div class="topbar">
+        <div class="topbar-title">Estimates & invoices</div>
+        <div class="topbar-actions">
+          <button class="btn" onclick="sendPrompt('How should a construction estimate differ from a final invoice?')">New estimate ↗</button>
+          <button class="btn btn-primary">+ New invoice</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Invoiced (YTD)</div><div class="stat-value">$1.24M</div></div>
+          <div class="stat-card"><div class="stat-label">Collected</div><div class="stat-value">$1.05M</div></div>
+          <div class="stat-card"><div class="stat-label">Outstanding</div><div class="stat-value">$186K</div><div class="stat-delta warn">3 overdue</div></div>
+          <div class="stat-card"><div class="stat-label">Avg. days to pay</div><div class="stat-value">18</div></div>
+        </div>
+        <div class="fullwidth-card">
+          <div class="section-header" style="margin-bottom:12px">
+            <div class="section-title">Invoice #1049 — preview</div>
+            <div style="display:flex;gap:8px">
+              <span class="badge badge-review">Draft</span>
+              <button class="btn" onclick="sendPrompt('What payment terms should be included in a residential construction invoice?')">Send to client ↗</button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:12px">Riverside Addition — Garcia residence · Due Jun 1, 2026</div>
+          <table style="margin-bottom:0">
+            <thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Framing labor — main floor</td><td>120 hrs</td><td>$85</td><td style="text-align:right">$10,200</td></tr>
+              <tr><td>Lumber & structural materials</td><td>1 lot</td><td>$14,500</td><td style="text-align:right">$14,500</td></tr>
+              <tr><td>Concrete foundation work</td><td>1 lot</td><td>$8,200</td><td style="text-align:right">$8,200</td></tr>
+              <tr><td>Project management fee (8%)</td><td>—</td><td>—</td><td style="text-align:right">$2,632</td></tr>
+            </tbody>
+          </table>
+          <div class="invoice-totals">
+            <div class="invoice-row"><span>Subtotal</span><span>$35,532</span></div>
+            <div class="invoice-row"><span>Tax (7%)</span><span>$2,487</span></div>
+            <div class="invoice-row total"><span>Total due</span><span>$38,019</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clients -->
+    <div id="page-clients" class="page">
+      <div class="topbar">
+        <div class="topbar-title">Clients</div>
+        <div class="topbar-actions">
+          <button class="btn btn-primary" onclick="sendPrompt('What CRM fields should be tracked for residential construction clients?')">+ Add client ↗</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="fullwidth-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Client</th><th>Projects</th><th>Total value</th><th>Last contact</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><div class="client-row"><div class="client-avatar" style="background:var(--teal-400)">TF</div><div><div style="font-size:13px;font-weight:500">Thompson family</div><div style="font-size:11px;color:var(--color-text-secondary)">sarah@thompson.com</div></div></div></td><td>2 projects</td><td>$1.1M</td><td>Today</td><td><span class="badge badge-active">Active</span></td></tr>
+                <tr><td><div class="client-row"><div class="client-avatar" style="background:var(--blue-400)">GR</div><div><div style="font-size:13px;font-weight:500">Garcia residence</div><div style="font-size:11px;color:var(--color-text-secondary)">mgarcia@gmail.com</div></div></div></td><td>1 project</td><td>$210K</td><td>Apr 29</td><td><span class="badge badge-active">Active</span></td></tr>
+                <tr><td><div class="client-row"><div class="client-avatar" style="background:var(--amber-400)">CF</div><div><div style="font-size:13px;font-weight:500">Chen family</div><div style="font-size:11px;color:var(--color-text-secondary)">james.chen@email.com</div></div></div></td><td>1 project</td><td>$920K</td><td>Apr 28</td><td><span class="badge badge-active">Active</span></td></tr>
+                <tr><td><div class="client-row"><div class="client-avatar" style="background:var(--coral-400)">PF</div><div><div style="font-size:13px;font-weight:500">Park family</div><div style="font-size:11px;color:var(--color-text-secondary)">ypark@icloud.com</div></div></div></td><td>1 project</td><td>$145K</td><td>Apr 25</td><td><span class="badge badge-overdue">Issue</span></td></tr>
+                <tr><td><div class="client-row"><div class="client-avatar" style="background:var(--gray-400)">NI</div><div><div style="font-size:13px;font-weight:500">Nguyen investment</div><div style="font-size:11px;color:var(--color-text-secondary)">tnguyen@niv.com</div></div></div></td><td>1 project</td><td>$680K</td><td>Apr 20</td><td><span class="badge badge-hold">Planning</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+function showPage(id, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  navEl.classList.add('active');
+}
+</script>
