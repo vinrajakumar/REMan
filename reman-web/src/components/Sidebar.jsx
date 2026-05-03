@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { Home, FolderKanban, CheckSquare, Users, FileText, Contact, Home as HomeIcon } from 'lucide-react';
 
-export default function Sidebar() {
+export default function Sidebar({ metrics }) {
     return (
         <aside className="sidebar">
             <div className="sidebar-logo">
@@ -26,12 +26,12 @@ export default function Sidebar() {
                 <NavLink to="/projects" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
                     <FolderKanban size={18} />
                     Projects
-                    <span className="nav-badge">8</span>
+                    {metrics?.projects > 0 && <span className="nav-badge">{metrics.projects}</span>}
                 </NavLink>
                 <NavLink to="/tasks" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
                     <CheckSquare size={18} />
                     Tasks
-                    <span className="nav-badge">14</span>
+                    {metrics?.tasks > 0 && <span className="nav-badge">{metrics.tasks}</span>}
                 </NavLink>
                 <NavLink to="/team" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
                     <Users size={18} />

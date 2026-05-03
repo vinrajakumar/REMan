@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ArrowRight, Save } from 'lucide-react';
@@ -6,21 +6,42 @@ import { ArrowRight, Save } from 'lucide-react';
 export default function NewProject() {
     const navigate = useNavigate();
     const { user } = useAuth();
+    const [saving, setSaving] = useState(false);
 
-    // State for all form fields
-    const [clientName, setClientName] = useState('');
-    const [clientType, setClientType] = useState('');
-    const [primaryEmail, setPrimaryEmail] = useState('');
-    const [projectName, setProjectName] = useState('');
+    // Form state - Client Link
+    const [clients, setClients] = useState([]);
+    const [selectedClientId, setSelectedClientId] = useState('');
+
+    // Form state - Site
     const [siteAddress, setSiteAddress] = useState('');
-    const [projectType, setProjectType] = useState('');
-    const [sqFt, setSqFt] = useState('');
-    const [scope, setScope] = useState('');
+    const [parcelNumber, setParcelNumber] = useState('');
+    const [hoaStatus, setHoaStatus] = useState('');
+    const [zoning, setZoning] = useState('');
+    const [lotSize, setLotSize] = useState('');
+    const [siteNotes, setSiteNotes] = useState('');
 
+    // Form state - Scope
+    const [projectName, setProjectName] = useState('');
+    const [projectType, setProjectType] = useState('');
+    const [workAreas, setWorkAreas] = useState([]);
+    const [sqFt, setSqFt] = useState('');
+    const [stories, setStories] = useState('');
+    const [scope, setScope] = useState('');
+    const [exclusions, setExclusions] = useState('');
+
+    // Form State - Schedule
+    const [duration, setDuration] = useState('');
+    const [scheduleConstraints, setScheduleConstraints] = useState('');
+    const [paymentSchedule, setPaymentSchedule] = useState('');
+    const [subsNeeded, setSubsNeeded] = useState('');
+    const [planReference, setPlanReference] = useState('');
+    const [permitStatus, setPermitStatus] = useState('');
+    const [internalNotes, setInternalNotes] = useState('');
+
+    // Form State - Finance
     const [contractVal, setContractVal] = useState('');
     const [contingency, setContingency] = useState('10');
     const [retainage, setRetainage] = useState('10');
-    const [allowances, setAllowances] = useState([{ id: 1, name: '', amount: '' }]);
 
     const base = parseFloat(contractVal) || 0;
     const cpct = parseFloat(contingency) || 0;
@@ -31,26 +52,53 @@ export default function NewProject() {
 
     const fmt = (n) => isNaN(n) ? '—' : '$' + Math.round(n).toLocaleString();
 
-    const addAllowance = () => {
-        setAllowances([...allowances, { id: Date.now(), name: '', amount: '' }]);
-    };
-
-    const removeAllowance = (id) => {
-        if (allowances.length > 1) {
-            setAllowances(allowances.filter(a => a.id !== id));
-        }
-    };
+    useEffect(() => {
+        const fetchClients = async () => {
+            try {
+                const res = await fetch('http://localhost:8000/api/clients/', {
+                    headers: { 'Authorization': `Bearer ${user?.token}` }
+                });
+                if (res.ok) setClients(await res.json());
+            } catch (e) {
+                console.error(e);
+            }
+        };
+        if (user) fetchClients();
+    }, [user]);
 
     const handleSubmit = async () => {
+        if (!selectedClientId) {
+            alert("Please select a client before creating the project.");
+            return;
+        }
+
+        setSaving(true);
         const payload = {
-            client_name: clientName,
-            client_type: clientType,
-            primary_contact_email: primaryEmail,
             name: projectName,
+            client_id: selectedClientId,
+
             site_address: siteAddress,
+            parcel_number: parcelNumber,
+            hoa_status: hoaStatus,
+            zoning_classification: zoning,
+            lot_size: lotSize ? parseInt(lotSize) : null,
+            site_notes: siteNotes,
+
             project_type: projectType,
+            work_areas: workAreas,
             square_footage: sqFt ? parseInt(sqFt) : null,
+            stories: stories,
             description: scope,
+            exclusions: exclusions,
+
+            duration_estimate: duration,
+            schedule_constraints: scheduleConstraints,
+            payment_schedule: paymentSchedule,
+            subs_needed: subsNeeded,
+            plan_reference: planReference,
+            permit_status: permitStatus,
+            internal_notes: internalNotes,
+
             base_value: base > 0 ? base : null,
             contingency_pct: cpct,
             retainage_pct: rpct
@@ -66,23 +114,26 @@ export default function NewProject() {
                 body: JSON.stringify(payload)
             });
             if (res.ok) {
+                alert("Project created successfully!");
                 navigate('/onboarding');
             } else {
                 alert("Failed to create project");
             }
         } catch (e) {
             console.error("Error creating project:", e);
+        } finally {
+            setSaving(false);
         }
     };
 
     return (
-        <div className="content" style={{ maxWidth: "720px", paddingBottom: "64px" }}>
+        <div className="content" style={{ maxWidth: "780px", paddingBottom: "64px" }}>
             <h2 style={{ marginBottom: "8px", fontSize: "24px", color: "var(--color-text-primary)" }}>New Project Setup</h2>
             <p style={{ fontSize: "12px", color: "var(--color-text-tertiary)", marginBottom: "24px" }}>
                 Fields marked <span style={{ color: "#D85A30" }}>*</span> are required
             </p>
 
-            {/* Section 1 */}
+            {/* Section 1: Client */}
             <div className="card" style={{ marginBottom: "20px" }}>
                 <div className="section-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -90,46 +141,76 @@ export default function NewProject() {
                         <div className="section-title">Client</div>
                     </div>
                 </div>
-                <div className="two-col" style={{ gap: "16px", marginBottom: "0", gridTemplateColumns: "1fr 1fr" }}>
+                <div className="two-col" style={{ gap: "16px", marginBottom: "0", gridTemplateColumns: "1fr" }}>
                     <div className="field-group">
-                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Client name <span style={{ color: "#D85A30" }}>*</span></label>
-                        <input type="text" placeholder="e.g. Thompson family" style={inputStyle} value={clientName} onChange={e => setClientName(e.target.value)} />
-                    </div>
-                    <div className="field-group">
-                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Client type <span style={{ color: "#D85A30" }}>*</span></label>
-                        <select style={inputStyle} value={clientType} onChange={e => setClientType(e.target.value)}>
-                            <option value="">Select type</option>
-                            <option value="Homeowner">Homeowner</option>
-                            <option value="Investor / developer">Investor / developer</option>
-                            <option value="Repeat client">Repeat client</option>
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Link to Client <span style={{ color: "#D85A30" }}>*</span></label>
+                        <select style={inputStyle} value={selectedClientId} onChange={e => setSelectedClientId(e.target.value)}>
+                            <option value="">-- Select an Existing Client --</option>
+                            {clients.map(c => (
+                                <option key={c.id} value={c.id}>{c.name} ({c.primary_contact_email})</option>
+                            ))}
                         </select>
-                    </div>
-                    <div className="field-group" style={{ gridColumn: "span 2" }}>
-                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Primary contact email <span style={{ color: "#D85A30" }}>*</span></label>
-                        <input type="email" placeholder="sarah@example.com" style={inputStyle} value={primaryEmail} onChange={e => setPrimaryEmail(e.target.value)} />
+                        <p style={{ fontSize: "11px", color: "var(--color-text-tertiary)", marginTop: "6px" }}>If the client does not exist, please create them from the <strong style={{ cursor: "pointer", color: "var(--amber-600)" }} onClick={() => navigate('/clients')}>Clients</strong> tab first.</p>
                     </div>
                 </div>
             </div>
 
-            {/* Section 2 */}
+            {/* Section 2: Project Site */}
             <div className="card" style={{ marginBottom: "20px" }}>
                 <div className="section-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                         <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>2</div>
-                        <div className="section-title">Project Site & Scope</div>
+                        <div className="section-title">Project Site</div>
                     </div>
                 </div>
                 <div className="two-col" style={{ gap: "16px", marginBottom: "16px", gridTemplateColumns: "1fr 1fr" }}>
                     <div className="field-group" style={{ gridColumn: "span 2" }}>
-                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Project name <span style={{ color: "#D85A30" }}>*</span></label>
-                        <input type="text" placeholder="e.g. Elmwood Custom Home" style={inputStyle} value={projectName} onChange={e => setProjectName(e.target.value)} />
-                    </div>
-                    <div className="field-group" style={{ gridColumn: "span 2" }}>
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Site address <span style={{ color: "#D85A30" }}>*</span></label>
-                        <input type="text" placeholder="142 Elmwood Drive..." style={inputStyle} value={siteAddress} onChange={e => setSiteAddress(e.target.value)} />
+                        <input type="text" style={inputStyle} value={siteAddress} onChange={e => setSiteAddress(e.target.value)} />
                     </div>
                     <div className="field-group">
-                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Project type</label>
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Parcel / APN Number</label>
+                        <input type="text" style={inputStyle} value={parcelNumber} onChange={e => setParcelNumber(e.target.value)} />
+                    </div>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>HOA Status</label>
+                        <select style={inputStyle} value={hoaStatus} onChange={e => setHoaStatus(e.target.value)}>
+                            <option value="">Select status</option>
+                            <option value="No HOA">No HOA</option>
+                            <option value="Yes - approval required">Yes — approval required</option>
+                            <option value="Yes - FYI only">Yes — FYI only</option>
+                        </select>
+                    </div>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Zoning Classification</label>
+                        <input type="text" style={inputStyle} value={zoning} onChange={e => setZoning(e.target.value)} />
+                    </div>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Lot Size (sq ft)</label>
+                        <input type="number" style={inputStyle} value={lotSize} onChange={e => setLotSize(e.target.value)} />
+                    </div>
+                </div>
+                <div className="field-group">
+                    <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Site Access Notes & Restrictions</label>
+                    <textarea style={{ ...inputStyle, minHeight: "80px", resize: "vertical" }} value={siteNotes} onChange={e => setSiteNotes(e.target.value)}></textarea>
+                </div>
+            </div>
+
+            {/* Section 3: Scope */}
+            <div className="card" style={{ marginBottom: "20px" }}>
+                <div className="section-header">
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>3</div>
+                        <div className="section-title">Project Scope</div>
+                    </div>
+                </div>
+                <div className="two-col" style={{ gap: "16px", marginBottom: "16px", gridTemplateColumns: "1fr 1fr" }}>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Project Name <span style={{ color: "#D85A30" }}>*</span></label>
+                        <input type="text" style={inputStyle} value={projectName} onChange={e => setProjectName(e.target.value)} />
+                    </div>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Project type <span style={{ color: "#D85A30" }}>*</span></label>
                         <select style={inputStyle} value={projectType} onChange={e => setProjectType(e.target.value)}>
                             <option value="">Select type</option>
                             <option value="New construction">New construction</option>
@@ -139,21 +220,111 @@ export default function NewProject() {
                     </div>
                     <div className="field-group">
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Square footage</label>
-                        <input type="number" placeholder="2,400 sq ft" style={inputStyle} value={sqFt} onChange={e => setSqFt(e.target.value)} />
+                        <input type="number" style={inputStyle} value={sqFt} onChange={e => setSqFt(e.target.value)} />
                     </div>
-                </div>
-                <div className="field-group">
-                    <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Scope description</label>
-                    <textarea placeholder="Describe the full scope of work..." style={{ ...inputStyle, minHeight: "80px", resize: "vertical" }} value={scope} onChange={e => setScope(e.target.value)}></textarea>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Stories</label>
+                        <select style={inputStyle} value={stories} onChange={e => setStories(e.target.value)}>
+                            <option value="">Select</option>
+                            <option value="1 story">1 story</option>
+                            <option value="2 stories">2 stories</option>
+                            <option value="3+ stories">3+ stories</option>
+                            <option value="Split level">Split level</option>
+                        </select>
+                    </div>
+                    <div className="field-group" style={{ gridColumn: "span 2" }}>
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Work areas <span style={{ color: "var(--color-text-tertiary)" }}>(Select all that apply)</span></label>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "4px" }}>
+                            {["Foundation / structural", "Framing", "Roofing", "Electrical", "Plumbing", "HVAC", "Insulation / drywall", "Windows / doors", "Flooring", "Cabinetry / millwork", "Painting", "Exterior / landscaping"].map(area => (
+                                <label key={area} style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "var(--color-text-primary)", cursor: "pointer" }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={workAreas.includes(area)}
+                                        onChange={(e) => {
+                                            if (e.target.checked) setWorkAreas([...workAreas, area]);
+                                            else setWorkAreas(workAreas.filter(a => a !== area));
+                                        }}
+                                        style={{ accentColor: "var(--amber-600)" }}
+                                    />
+                                    {area}
+                                </label>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="field-group" style={{ gridColumn: "span 2" }}>
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Full Scope Description</label>
+                        <textarea style={{ ...inputStyle, minHeight: "80px", resize: "vertical" }} value={scope} onChange={e => setScope(e.target.value)}></textarea>
+                    </div>
+                    <div className="field-group" style={{ gridColumn: "span 2" }}>
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Known Exclusions</label>
+                        <textarea placeholder="e.g. Appliances, Landscaping, Permits" style={{ ...inputStyle, minHeight: "60px", resize: "vertical" }} value={exclusions} onChange={e => setExclusions(e.target.value)}></textarea>
+                    </div>
                 </div>
             </div>
 
-            {/* Section 3 Configurable Budget */}
+            {/* Section 4: Schedule */}
             <div className="card" style={{ marginBottom: "20px" }}>
                 <div className="section-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>3</div>
-                        <div className="section-title">Budget & Contract</div>
+                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>4</div>
+                        <div className="section-title">Schedule & Details</div>
+                    </div>
+                </div>
+                <div className="two-col" style={{ gap: "16px", marginBottom: "16px", gridTemplateColumns: "1fr 1fr" }}>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Estimated Duration</label>
+                        <select style={inputStyle} value={duration} onChange={e => setDuration(e.target.value)}>
+                            <option value="">Select duration</option>
+                            <option value="Under 1 month">Under 1 month</option>
+                            <option value="1-3 months">1-3 months</option>
+                            <option value="3-6 months">3-6 months</option>
+                            <option value="6-12 months">6-12 months</option>
+                            <option value="12+ months">12+ months</option>
+                        </select>
+                    </div>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Payment Schedule</label>
+                        <select style={inputStyle} value={paymentSchedule} onChange={e => setPaymentSchedule(e.target.value)}>
+                            <option value="">Select schedule</option>
+                            <option value="Milestone draws">Milestone draws</option>
+                            <option value="Monthly progress billing">Monthly progress billing</option>
+                            <option value="50% deposit">50% deposit</option>
+                        </select>
+                    </div>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Target Subs (CSV)</label>
+                        <input type="text" placeholder="e.g. Electrician, Painter, Roofer" style={inputStyle} value={subsNeeded} onChange={e => setSubsNeeded(e.target.value)} />
+                    </div>
+                    <div className="field-group">
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Permit Status</label>
+                        <select style={inputStyle} value={permitStatus} onChange={e => setPermitStatus(e.target.value)}>
+                            <option value="">Select</option>
+                            <option value="Not yet applied">Not yet applied</option>
+                            <option value="In progress">Application in progress</option>
+                            <option value="Approved">Permit approved</option>
+                        </select>
+                    </div>
+                    <div className="field-group" style={{ gridColumn: "span 2" }}>
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Schedule Constraints</label>
+                        <input type="text" placeholder="e.g. No work on Sundays" style={inputStyle} value={scheduleConstraints} onChange={e => setScheduleConstraints(e.target.value)} />
+                    </div>
+                    <div className="field-group" style={{ gridColumn: "span 2" }}>
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Plan Set Reference</label>
+                        <input type="text" placeholder="e.g. Rev B" style={inputStyle} value={planReference} onChange={e => setPlanReference(e.target.value)} />
+                    </div>
+                    <div className="field-group" style={{ gridColumn: "span 2" }}>
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Internal Notes</label>
+                        <textarea placeholder="Not visible to clients" style={{ ...inputStyle, minHeight: "60px", resize: "vertical" }} value={internalNotes} onChange={e => setInternalNotes(e.target.value)}></textarea>
+                    </div>
+                </div>
+            </div>
+
+            {/* Section 5: Projected Budget & Contract Value */}
+            <div className="card" style={{ marginBottom: "20px" }}>
+                <div className="section-header">
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>5</div>
+                        <div className="section-title">Projected Budget & Contract Value</div>
                     </div>
                 </div>
 
@@ -186,22 +357,12 @@ export default function NewProject() {
                         <span>Retainage held (est.)</span><span>{base ? `${fmt(ret)} held back` : '—'}</span>
                     </div>
                 </div>
-
-                <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "8px" }}>Allowances Placeholder</div>
-                {allowances.map(a => (
-                    <div key={a.id} style={{ display: "grid", gridTemplateColumns: "1fr 120px 32px", gap: "8px", marginBottom: "8px", alignItems: "center" }}>
-                        <input type="text" placeholder="e.g. Tile selection" style={inputStyle} />
-                        <input type="text" placeholder="$8 / sq ft" style={inputStyle} />
-                        <button onClick={() => removeAllowance(a.id)} style={{ width: "28px", height: "28px", borderRadius: "50%", border: "1px solid var(--color-border-primary)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-text-secondary)", background: "white" }}>×</button>
-                    </div>
-                ))}
-                <button onClick={addAllowance} style={{ background: "none", border: "none", color: "var(--amber-600)", fontSize: "13px", cursor: "pointer", fontWeight: "500", marginTop: "8px" }}>+ Add allowance item</button>
             </div>
 
             <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end", marginTop: "32px", paddingTop: "24px", borderTop: "1px solid var(--color-border-primary)" }}>
                 <button className="btn"><Save size={16} /> Save draft</button>
-                <button className="btn btn-primary" onClick={handleSubmit}>
-                    Create project <ArrowRight size={16} />
+                <button className="btn btn-primary" onClick={handleSubmit} disabled={saving}>
+                    {saving ? 'Creating...' : 'Create project'} <ArrowRight size={16} />
                 </button>
             </div>
 

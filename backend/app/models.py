@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, date
-from sqlalchemy import Column, String, Boolean, DateTime, Date, ForeignKey, Enum, Integer, Numeric, Text
+from sqlalchemy import Column, String, Boolean, DateTime, Date, ForeignKey, Enum, Integer, Numeric, Text, JSON
 from sqlalchemy.orm import relationship
 from .database import Base
 
@@ -41,6 +41,22 @@ class Project(Base):
     description = Column(Text, nullable=True)
     start_date = Column(Date, nullable=True)
     target_completion_date = Column(Date, nullable=True)
+    
+    parcel_number = Column(String, nullable=True)
+    hoa_status = Column(String, nullable=True)
+    zoning_classification = Column(String, nullable=True)
+    lot_size = Column(Integer, nullable=True)
+    site_notes = Column(Text, nullable=True)
+    work_areas = Column(JSON, default=list) # JSON Array
+    stories = Column(String, nullable=True)
+    exclusions = Column(Text, nullable=True)
+    duration_estimate = Column(String, nullable=True)
+    schedule_constraints = Column(Text, nullable=True)
+    payment_schedule = Column(String, nullable=True)
+    subs_needed = Column(String, nullable=True) # CSV
+    plan_reference = Column(String, nullable=True)
+    permit_status = Column(String, nullable=True)
+    internal_notes = Column(Text, nullable=True)
 
 class Task(Base):
     __tablename__ = "tasks"
