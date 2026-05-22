@@ -13,7 +13,9 @@ class TeamMemberBase(BaseModel):
     last_name: str
     email: str
     phone: Optional[str] = None
-    role: str # 'admin', 'project_manager', 'foreman', 'subcontractor'
+    role: str # 'admin', 'project_manager', 'foreman', 'subcontractor', 'client_representative', etc
+    client_id: Optional[str] = None
+    contractor_id: Optional[str] = None
 
 class TeamMemberCreate(TeamMemberBase):
     member_type: str # 'Employee' or 'Subcontractor'. Maps purely to UI groupings
@@ -24,6 +26,8 @@ class TeamMemberUpdate(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     role: Optional[str] = None
+    client_id: Optional[str] = None
+    contractor_id: Optional[str] = None
     is_active: Optional[bool] = None
 
 @router.get("/")
@@ -52,7 +56,9 @@ def get_team_members(db: Session = Depends(database.get_db), current_user: model
             "member_type": m_type,
             "status": "Active" if m.is_active else "Inactive",
             "tasks_count": tasks_count,
-            "projects_count": projects_count
+            "projects_count": projects_count,
+            "client_id": m.client_id,
+            "contractor_id": m.contractor_id
         })
     return result
 
@@ -72,6 +78,8 @@ def add_team_member(payload: TeamMemberCreate, db: Session = Depends(database.ge
         last_name=payload.last_name,
         phone=payload.phone,
         role=assigned_role,
+        client_id=payload.client_id,
+        contractor_id=payload.contractor_id,
         is_active=True
     )
     db.add(new_member)
@@ -95,6 +103,8 @@ def update_team_member(member_id: str, payload: TeamMemberUpdate, db: Session = 
     if payload.last_name is not None: user.last_name = payload.last_name
     if payload.phone is not None: user.phone = payload.phone
     if payload.role is not None: user.role = payload.role
+    if payload.client_id is not None: user.client_id = payload.client_id
+    if payload.contractor_id is not None: user.contractor_id = payload.contractor_id
     if payload.is_active is not None: user.is_active = payload.is_active
 
     db.commit()

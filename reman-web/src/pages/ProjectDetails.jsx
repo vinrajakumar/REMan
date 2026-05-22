@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ArrowLeft, Save, Lock } from 'lucide-react';
+import { ArrowLeft, Save, Lock, Paperclip, X } from 'lucide-react';
 
 export default function ProjectDetails() {
     const { id } = useParams();
@@ -15,6 +15,7 @@ export default function ProjectDetails() {
     // Form state - Client Link
     const [clients, setClients] = useState([]);
     const [selectedClientId, setSelectedClientId] = useState('');
+    const [clientDocs, setClientDocs] = useState([]);
 
     // Form state - Site
     const [siteAddress, setSiteAddress] = useState('');
@@ -23,6 +24,7 @@ export default function ProjectDetails() {
     const [zoning, setZoning] = useState('');
     const [lotSize, setLotSize] = useState('');
     const [siteNotes, setSiteNotes] = useState('');
+    const [siteDocs, setSiteDocs] = useState([]);
 
     // Form state - Scope
     const [projectName, setProjectName] = useState('');
@@ -32,6 +34,7 @@ export default function ProjectDetails() {
     const [stories, setStories] = useState('');
     const [scope, setScope] = useState('');
     const [exclusions, setExclusions] = useState('');
+    const [scopeDocs, setScopeDocs] = useState([]);
 
     // Form State - Schedule
     const [duration, setDuration] = useState('');
@@ -42,11 +45,13 @@ export default function ProjectDetails() {
     const [permitStatus, setPermitStatus] = useState('');
     const [internalNotes, setInternalNotes] = useState('');
     const [status, setStatus] = useState('');
+    const [scheduleDocs, setScheduleDocs] = useState([]);
 
     // Form State - Finance
     const [contractVal, setContractVal] = useState('');
     const [contingency, setContingency] = useState('10');
     const [retainage, setRetainage] = useState('10');
+    const [budgetDocs, setBudgetDocs] = useState([]);
 
     const base = parseFloat(contractVal) || 0;
     const cpct = parseFloat(contingency) || 0;
@@ -90,7 +95,7 @@ export default function ProjectDetails() {
                     setPlanReference(data.project.plan_reference || '');
                     setPermitStatus(data.project.permit_status || '');
                     setInternalNotes(data.project.internal_notes || '');
-                    setStatus(data.project.status || 'estimating');
+                    setStatus(data.project.status || 'project_enquiry');
                 } else {
                     setError('Project not found');
                 }
@@ -111,6 +116,22 @@ export default function ProjectDetails() {
                 }
             } catch (e) { }
             try {
+                const attRes = await fetch(`http://localhost:8000/api/projects/${id}/attachments`, { headers: { 'Authorization': `Bearer ${user?.token}` } });
+                console.log('[Attachments] status:', attRes.status, 'url:', attRes.url);
+                if (attRes.ok) {
+                    const atts = await attRes.json();
+                    console.log('[Attachments] data:', atts);
+                    setClientDocs(atts.filter(a => a.section === 'client'));
+                    setSiteDocs(atts.filter(a => a.section === 'site'));
+                    setScopeDocs(atts.filter(a => a.section === 'scope'));
+                    setScheduleDocs(atts.filter(a => a.section === 'schedule'));
+                    setBudgetDocs(atts.filter(a => a.section === 'budget'));
+                } else {
+                    const errText = await attRes.text();
+                    console.error('[Attachments] fetch failed:', attRes.status, errText);
+                }
+            } catch (e) { console.error('[Attachments] exception:', e); }
+            try {
                 const resC = await fetch('http://localhost:8000/api/clients/', { headers: { 'Authorization': `Bearer ${user?.token}` } });
                 if (resC.ok) setClients(await resC.json());
             } catch (e) { }
@@ -118,7 +139,115 @@ export default function ProjectDetails() {
         if (id && user) fetchProject();
     }, [id, user]);
 
-    const isLocked = status === 'active' || status === 'completed';
+    const isLocked = status === 'hand_off' || status === 'maintenance';
+
+    // ── Stage Gate: Entry/Exit criteria checks ─────────────────────────────
+    const SECTION_FIELDS = {
+        1: { label: 'Client Information', check: () => !!selectedClientId },
+        2: { label: 'Project Site', check: () => !!(siteAddress && parcelNumber && hoaStatus && zoning && lotSize) },
+        3: { label: 'Project Scope', check: () => !!(projectName && projectType && sqFt && stories && workAreas.length > 0 && scope) },
+        4: { label: 'Schedule & Planning', check: () => !!(duration && scheduleConstraints && paymentSchedule && subsNeeded && planReference && permitStatus && internalNotes) },
+    };
+
+    // Ordered stage list for direction checks
+    const STAGE_ORDER = [
+        'project_enquiry', 'feasibility_assessment', 'preliminary_estimate', 'contracting',
+        'detail_planning', 'final_budgeting_signoff', 'in_progress', 'hand_off', 'maintenance'
+    ];
+    // Any stage after project_enquiry requires Sections 1-3
+    const GATED_AFTER_ENQUIRY = STAGE_ORDER.slice(1);
+    // Any stage after feasibility_assessment requires Section 4
+    const GATED_AFTER_FEASIBILITY = STAGE_ORDER.slice(2);
+    // Any stage after preliminary_estimate requires Section 5
+    const GATED_AFTER_PRELIM = STAGE_ORDER.slice(3);
+
+    const section1Complete = SECTION_FIELDS[1].check();
+    const section2Complete = SECTION_FIELDS[2].check();
+    const section3Complete = SECTION_FIELDS[3].check();
+    const section4Complete = SECTION_FIELDS[4].check();
+    const section5Complete = !!(contractVal && parseFloat(contractVal) > 0 && contingency && retainage);
+    const gatePassedForAdvance = section1Complete && section2Complete && section3Complete;
+
+    const [gateError, setGateError] = useState('');
+
+    const handleStatusChange = (newStatus) => {
+        const currentIdx = STAGE_ORDER.indexOf(status);
+        const newIdx = STAGE_ORDER.indexOf(newStatus);
+        const isForward = newIdx > currentIdx;
+
+        if (!isForward) {
+            // Backward transitions are always allowed
+            setGateError('');
+            setStatus(newStatus);
+            return;
+        }
+
+        const missing = [];
+
+        // Gate 1: Sections 1-3 required to leave project_enquiry
+        if (status === 'project_enquiry' && GATED_AFTER_ENQUIRY.includes(newStatus)) {
+            if (!section1Complete) missing.push('Section 1 – Client Information');
+            if (!section2Complete) missing.push('Section 2 – Project Site (address, parcel, HOA, zoning, lot size)');
+            if (!section3Complete) missing.push('Section 3 – Project Scope (name, type, sq ft, stories, work areas, scope)');
+        }
+
+        // Gate 2: Section 4 required to leave feasibility_assessment
+        if (status === 'feasibility_assessment' && GATED_AFTER_FEASIBILITY.includes(newStatus)) {
+            if (!section4Complete) missing.push('Section 4 – Schedule & Planning (duration, constraints, payment schedule, subs needed, plan reference, permit status, internal notes)');
+        }
+
+        // Gate 3: Section 5 required to leave preliminary_estimate
+        if (status === 'preliminary_estimate' && GATED_AFTER_PRELIM.includes(newStatus)) {
+            if (!section5Complete) missing.push('Section 5 – Projected Budget & Contract Value (contract value, contingency %, retainage %)');
+        }
+
+        if (missing.length > 0) {
+            setGateError(`Complete the following before advancing:\n• ${missing.join('\n• ')}`);
+            return;
+        }
+        setGateError('');
+        setStatus(newStatus);
+    };
+    // ─────────────────────────────────────────────────────────────────────────
+
+    const PIPELINE_STAGES = [
+        { id: 'project_enquiry', label: '1. Project Enquiry' },
+        { id: 'feasibility_assessment', label: '2. Feasibility Assessment' },
+        { id: 'preliminary_estimate', label: '3. Preliminary Estimate' },
+        { id: 'contracting', label: '4. Contracting' },
+        { id: 'detail_planning', label: '5. Detail Planning' },
+        { id: 'final_budgeting_signoff', label: '6. Final Budgeting & Signoff' },
+        { id: 'in_progress', label: '7. In Progress' },
+        { id: 'hand_off', label: '8. Hand Off' },
+        { id: 'maintenance', label: '9. Maintenance' },
+    ];
+
+    // Section header completion badge helper
+    const SectionBadge = ({ complete }) => (
+        <span style={{
+            marginLeft: '8px', fontSize: '11px', fontWeight: '600', padding: '2px 8px',
+            borderRadius: '12px',
+            background: complete ? 'rgba(34,197,94,0.12)' : 'rgba(251,146,60,0.12)',
+            color: complete ? '#16a34a' : '#c2410c',
+        }}>
+            {complete ? '✓ Complete' : 'Incomplete'}
+        </span>
+    );
+
+    const handleDeleteAtt = async (e, f, stateArray, setStateArray) => {
+        e.stopPropagation();
+        if (f.id) {
+            try {
+                await fetch(`http://localhost:8000/api/projects/${id}/attachments/${f.id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${user?.token}` }
+                });
+            } catch (err) {
+                console.error("Failed to delete attachment: ", err);
+            }
+        }
+        setStateArray(stateArray.filter(item => item !== f));
+    }
 
     const handleSave = async () => {
         setSaving(true);
@@ -163,6 +292,30 @@ export default function ProjectDetails() {
                 body: JSON.stringify(payload)
             });
             if (res.ok) {
+                // Attachments sync
+                const zones = [
+                    { name: 'client', files: clientDocs },
+                    { name: 'site', files: siteDocs },
+                    { name: 'scope', files: scopeDocs },
+                    { name: 'schedule', files: scheduleDocs },
+                    { name: 'budget', files: budgetDocs }
+                ];
+                for (const z of zones) {
+                    const newFiles = z.files.filter(f => !f.id);
+                    if (newFiles.length > 0) {
+                        const formData = new FormData();
+                        formData.append('section', z.name);
+                        newFiles.forEach(nf => formData.append('files', nf));
+                        try {
+                            await fetch(`http://localhost:8000/api/projects/${id}/attachments`, {
+                                method: 'POST',
+                                headers: { 'Authorization': `Bearer ${user?.token}` },
+                                body: formData
+                            });
+                        } catch (err) { }
+                    }
+                }
+
                 alert("Project details updated successfully!");
                 navigate('/projects');
             } else {
@@ -197,14 +350,13 @@ export default function ProjectDetails() {
                 </div>
                 <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
                     <select
-                        style={{ ...inputStyle, width: "160px", background: 'white' }}
+                        style={{ ...inputStyle, width: "200px", background: 'white' }}
                         value={status}
-                        onChange={e => setStatus(e.target.value)}
+                        onChange={e => handleStatusChange(e.target.value)}
                     >
-                        <option value="estimating">Estimating</option>
-                        <option value="active">Active (Contracted)</option>
-                        <option value="completed">Completed</option>
-                        <option value="delayed">Delayed</option>
+                        {PIPELINE_STAGES.map(s => (
+                            <option key={s.id} value={s.id}>{s.label}</option>
+                        ))}
                     </select>
                     <button className="btn btn-primary" onClick={handleSave} disabled={saving || isLocked}>
                         <Save size={16} /> {saving ? 'Saving...' : 'Save Changes'}
@@ -212,12 +364,25 @@ export default function ProjectDetails() {
                 </div>
             </div>
 
+            {/* Stage Gate Error Banner */}
+            {gateError && (
+                <div style={{
+                    background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.3)',
+                    borderRadius: '8px', padding: '12px 16px', marginBottom: '20px',
+                    color: '#b91c1c', fontSize: '13px', lineHeight: '1.7', whiteSpace: 'pre-line'
+                }}>
+                    <strong style={{ display: 'block', marginBottom: '4px' }}>⛔ Stage Gate — Cannot advance status</strong>
+                    {gateError}
+                </div>
+            )}
+
             {/* Section 1: Client */}
             <div className="card" style={{ marginBottom: "20px" }}>
                 <div className="section-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--amber-600)", color: "white", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>1</div>
+                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: section1Complete ? "#16a34a" : "var(--amber-600)", color: "white", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>1</div>
                         <div className="section-title">Client Information</div>
+                        <SectionBadge complete={section1Complete} />
                     </div>
                 </div>
                 <div className="two-col" style={{ gap: "16px", marginBottom: "0", gridTemplateColumns: "1fr" }}>
@@ -231,6 +396,24 @@ export default function ProjectDetails() {
                         </select>
                         <p style={{ fontSize: "11px", color: "var(--color-text-tertiary)", marginTop: "6px" }}>Editing client-specific details (like email and phone number) must be done from the <strong style={{ cursor: "pointer", color: "var(--amber-600)" }} onClick={() => navigate('/clients')}>Clients</strong> tab.</p>
                     </div>
+
+                    <div className="field-group" style={{ gridColumn: "span 1", marginTop: "12px", padding: "16px", border: "1px dashed var(--color-border-primary)", borderRadius: "8px", background: "var(--color-background-secondary)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", cursor: isLocked ? "default" : "pointer" }} onClick={() => !isLocked && document.getElementById('client-docs-edit').click()}>
+                        <Paperclip size={16} color="var(--color-text-tertiary)" />
+                        <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", textAlign: "center" }}>
+                            Attach client-specific files (e.g. KYC, IDs) directly here, or <span style={{ color: "var(--amber-600)", fontWeight: "500" }}>browse files</span>
+                        </div>
+                        <input id="client-docs-edit" type="file" multiple style={{ display: "none" }} disabled={isLocked} onChange={e => setClientDocs([...clientDocs, ...Array.from(e.target.files)])} onClick={e => e.stopPropagation()} />
+                    </div>
+                    {clientDocs.length > 0 && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "8px", gridColumn: "span 1" }}>
+                            {clientDocs.map((f, i) => (
+                                <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--color-background-primary)", border: "1px solid var(--color-border-primary)", padding: "6px 12px", borderRadius: "6px", fontSize: "12px" }}>
+                                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: isLocked ? 0.7 : 1 }}>{f.name || f.filename}</span>
+                                    {!isLocked && <X size={14} style={{ cursor: "pointer", color: "var(--color-error)" }} onClick={(e) => handleDeleteAtt(e, f, clientDocs, setClientDocs)} />}
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -238,11 +421,16 @@ export default function ProjectDetails() {
             <div className="card" style={{ marginBottom: "20px" }}>
                 <div className="section-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>2</div>
+                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: section2Complete ? "#16a34a" : "var(--color-border-primary)", color: section2Complete ? "white" : "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>2</div>
                         <div className="section-title">Project Site</div>
+                        <SectionBadge complete={section2Complete} />
                     </div>
                 </div>
                 <div className="two-col" style={{ gap: "16px", marginBottom: "16px", gridTemplateColumns: "1fr 1fr" }}>
+                    <div className="field-group" style={{ gridColumn: "span 2" }}>
+                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Project Name</label>
+                        <input type="text" style={inputStyle} value={projectName} onChange={e => setProjectName(e.target.value)} disabled={isLocked} />
+                    </div>
                     <div className="field-group" style={{ gridColumn: "span 2" }}>
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Site address</label>
                         <input type="text" style={inputStyle} value={siteAddress} onChange={e => setSiteAddress(e.target.value)} disabled={isLocked} />
@@ -269,25 +457,39 @@ export default function ProjectDetails() {
                         <input type="number" style={inputStyle} value={lotSize} onChange={e => setLotSize(e.target.value)} disabled={isLocked} />
                     </div>
                 </div>
-                <div className="field-group">
+                <div className="field-group" style={{ marginBottom: "16px" }}>
                     <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Site Access Notes & Restrictions</label>
                     <textarea style={{ ...inputStyle, minHeight: "80px", resize: "vertical" }} value={siteNotes} onChange={e => setSiteNotes(e.target.value)} disabled={isLocked}></textarea>
                 </div>
+                <div className="field-group" style={{ padding: "16px", border: "1px dashed var(--color-border-primary)", borderRadius: "8px", background: "var(--color-background-secondary)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", cursor: isLocked ? "default" : "pointer" }} onClick={() => !isLocked && document.getElementById('site-docs-edit').click()}>
+                    <Paperclip size={16} color="var(--color-text-tertiary)" />
+                    <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", textAlign: "center" }}>
+                        Attach Site Survey data, HOA Docs, or Parcel Maps here, or <span style={{ color: "var(--amber-600)", fontWeight: "500" }}>browse files</span>
+                    </div>
+                    <input id="site-docs-edit" type="file" multiple style={{ display: "none" }} disabled={isLocked} onChange={e => setSiteDocs([...siteDocs, ...Array.from(e.target.files)])} onClick={e => e.stopPropagation()} />
+                </div>
+                {siteDocs.length > 0 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "8px" }}>
+                        {siteDocs.map((f, i) => (
+                            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--color-background-primary)", border: "1px solid var(--color-border-primary)", padding: "6px 12px", borderRadius: "6px", fontSize: "12px" }}>
+                                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: isLocked ? 0.7 : 1 }}>{f.name || f.filename}</span>
+                                {!isLocked && <X size={14} style={{ cursor: "pointer", color: "var(--color-error)" }} onClick={(e) => handleDeleteAtt(e, f, siteDocs, setSiteDocs)} />}
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {/* Section 3: Scope */}
             <div className="card" style={{ marginBottom: "20px" }}>
                 <div className="section-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>3</div>
+                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: section3Complete ? "#16a34a" : "var(--color-border-primary)", color: section3Complete ? "white" : "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>3</div>
                         <div className="section-title">Project Scope</div>
+                        <SectionBadge complete={section3Complete} />
                     </div>
                 </div>
                 <div className="two-col" style={{ gap: "16px", marginBottom: "16px", gridTemplateColumns: "1fr 1fr" }}>
-                    <div className="field-group">
-                        <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Project Name</label>
-                        <input type="text" style={inputStyle} value={projectName} onChange={e => setProjectName(e.target.value)} disabled={isLocked} />
-                    </div>
                     <div className="field-group">
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Project type</label>
                         <select style={inputStyle} value={projectType} onChange={e => setProjectType(e.target.value)} disabled={isLocked}>
@@ -339,6 +541,23 @@ export default function ProjectDetails() {
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Known Exclusions</label>
                         <textarea placeholder="e.g. Appliances, Landscaping, Permits" style={{ ...inputStyle, minHeight: "60px", resize: "vertical" }} value={exclusions} onChange={e => setExclusions(e.target.value)} disabled={isLocked}></textarea>
                     </div>
+                    <div className="field-group" style={{ gridColumn: "span 2", padding: "16px", border: "1px dashed var(--color-border-primary)", borderRadius: "8px", background: "var(--color-background-secondary)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", cursor: isLocked ? "default" : "pointer" }} onClick={() => !isLocked && document.getElementById('scope-docs-edit').click()}>
+                        <Paperclip size={16} color="var(--color-text-tertiary)" />
+                        <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", textAlign: "center" }}>
+                            Attach initial Sketches, Renderings, or Scope Overviews, or <span style={{ color: "var(--amber-600)", fontWeight: "500" }}>browse files</span>
+                        </div>
+                        <input id="scope-docs-edit" type="file" multiple style={{ display: "none" }} disabled={isLocked} onChange={e => setScopeDocs([...scopeDocs, ...Array.from(e.target.files)])} onClick={e => e.stopPropagation()} />
+                    </div>
+                    {scopeDocs.length > 0 && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "8px", gridColumn: "span 2" }}>
+                            {scopeDocs.map((f, i) => (
+                                <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--color-background-primary)", border: "1px solid var(--color-border-primary)", padding: "6px 12px", borderRadius: "6px", fontSize: "12px" }}>
+                                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: isLocked ? 0.7 : 1 }}>{f.name || f.filename}</span>
+                                    {!isLocked && <X size={14} style={{ cursor: "pointer", color: "var(--color-error)" }} onClick={(e) => handleDeleteAtt(e, f, scopeDocs, setScopeDocs)} />}
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -346,8 +565,9 @@ export default function ProjectDetails() {
             <div className="card" style={{ marginBottom: "20px" }}>
                 <div className="section-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>4</div>
+                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: section4Complete ? "#16a34a" : "var(--color-border-primary)", color: section4Complete ? "white" : "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>4</div>
                         <div className="section-title">Project Schedule and Details</div>
+                        <SectionBadge complete={section4Complete} />
                     </div>
                 </div>
                 <div className="two-col" style={{ gap: "16px", marginBottom: "16px", gridTemplateColumns: "1fr 1fr" }}>
@@ -396,6 +616,23 @@ export default function ProjectDetails() {
                         <label style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginBottom: "6px", display: "block" }}>Internal Notes</label>
                         <textarea placeholder="Not visible to clients" style={{ ...inputStyle, minHeight: "60px", resize: "vertical" }} value={internalNotes} onChange={e => setInternalNotes(e.target.value)} disabled={isLocked}></textarea>
                     </div>
+                    <div className="field-group" style={{ gridColumn: "span 2", padding: "16px", border: "1px dashed var(--color-border-primary)", borderRadius: "8px", background: "var(--color-background-secondary)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", cursor: isLocked ? "default" : "pointer" }} onClick={() => !isLocked && document.getElementById('schedule-docs-edit').click()}>
+                        <Paperclip size={16} color="var(--color-text-tertiary)" />
+                        <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", textAlign: "center" }}>
+                            Attach formal Plan Sets, Master Calendars, or Master Sub-Agreements, or <span style={{ color: "var(--amber-600)", fontWeight: "500" }}>browse files</span>
+                        </div>
+                        <input id="schedule-docs-edit" type="file" multiple style={{ display: "none" }} disabled={isLocked} onChange={e => setScheduleDocs([...scheduleDocs, ...Array.from(e.target.files)])} onClick={e => e.stopPropagation()} />
+                    </div>
+                    {scheduleDocs.length > 0 && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "8px", gridColumn: "span 2" }}>
+                            {scheduleDocs.map((f, i) => (
+                                <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--color-background-primary)", border: "1px solid var(--color-border-primary)", padding: "6px 12px", borderRadius: "6px", fontSize: "12px" }}>
+                                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: isLocked ? 0.7 : 1 }}>{f.name || f.filename}</span>
+                                    {!isLocked && <X size={14} style={{ cursor: "pointer", color: "var(--color-error)" }} onClick={(e) => handleDeleteAtt(e, f, scheduleDocs, setScheduleDocs)} />}
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -403,8 +640,9 @@ export default function ProjectDetails() {
             <div className="card" style={{ marginBottom: "20px" }}>
                 <div className="section-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: "var(--color-border-primary)", color: "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>5</div>
+                        <div style={{ width: "24px", height: "24px", borderRadius: "50%", background: section5Complete ? "#16a34a" : "var(--color-border-primary)", color: section5Complete ? "white" : "var(--color-text-secondary)", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>5</div>
                         <div className="section-title">Projected Budget & Contract Value</div>
+                        <SectionBadge complete={section5Complete} />
                     </div>
                 </div>
 
@@ -437,6 +675,24 @@ export default function ProjectDetails() {
                         <span>Retainage held (est.)</span><span>{base ? `${fmt(ret)} held back` : '—'}</span>
                     </div>
                 </div>
+
+                <div className="field-group" style={{ padding: "16px", border: "1px dashed var(--color-border-primary)", borderRadius: "8px", background: "var(--color-background-secondary)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", cursor: isLocked ? "default" : "pointer" }} onClick={() => !isLocked && document.getElementById('budget-docs-edit').click()}>
+                    <Paperclip size={16} color="var(--color-text-tertiary)" />
+                    <div style={{ fontSize: "12px", color: "var(--color-text-secondary)", textAlign: "center" }}>
+                        Attach Preliminary Budgets, Funding Approvals, or Estimates, or <span style={{ color: "var(--amber-600)", fontWeight: "500" }}>browse files</span>
+                    </div>
+                    <input id="budget-docs-edit" type="file" multiple style={{ display: "none" }} disabled={isLocked} onChange={e => setBudgetDocs([...budgetDocs, ...Array.from(e.target.files)])} onClick={e => e.stopPropagation()} />
+                </div>
+                {budgetDocs.length > 0 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "8px" }}>
+                        {budgetDocs.map((f, i) => (
+                            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--color-background-primary)", border: "1px solid var(--color-border-primary)", padding: "6px 12px", borderRadius: "6px", fontSize: "12px" }}>
+                                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: isLocked ? 0.7 : 1 }}>{f.name || f.filename}</span>
+                                {!isLocked && <X size={14} style={{ cursor: "pointer", color: "var(--color-error)" }} onClick={(e) => handleDeleteAtt(e, f, budgetDocs, setBudgetDocs)} />}
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
 
             <div style={{ display: "flex", gap: "12px", justifyContent: "flex-start", marginTop: "32px", paddingTop: "24px", borderTop: "1px solid var(--color-border-primary)" }}>

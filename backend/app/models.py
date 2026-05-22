@@ -13,6 +13,8 @@ class User(Base):
     last_name = Column(String)
     role = Column(String) # 'admin', 'project_manager', 'foreman', 'subcontractor', 'client'
     phone = Column(String, nullable=True)
+    client_id = Column(String, ForeignKey("clients.id"), nullable=True)
+    contractor_id = Column(String, ForeignKey("contractors.id"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     is_active = Column(Boolean, default=True)
 
@@ -26,6 +28,17 @@ class Client(Base):
     lead_source = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
+class Contractor(Base):
+    __tablename__ = "contractors"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String) # Company Name
+    contractor_type = Column(String) # 'General Contractor' or 'Subcontractor'
+    primary_contact_name = Column(String)
+    primary_contact_email = Column(String)
+    primary_contact_phone = Column(String)
+    trade_specialty = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
 class Project(Base):
     __tablename__ = "projects"
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
@@ -34,7 +47,7 @@ class Project(Base):
     foreman_id = Column(String, ForeignKey("users.id"), nullable=True)
     
     name = Column(String)
-    status = Column(String) # 'lead', 'estimating', 'active', 'delayed', 'completed'
+    status = Column(String) # 'project_enquiry', 'feasibility_assessment', 'preliminary_estimate', 'contracting', 'detail_planning', 'final_budgeting_signoff', 'in_progress', 'hand_off', 'maintenance'
     site_address = Column(String)
     project_type = Column(String)
     square_footage = Column(Integer, nullable=True)
@@ -114,3 +127,13 @@ class Invoice(Base):
     due_date = Column(Date, nullable=True)
     paid_date = Column(Date, nullable=True)
     milestone_reference = Column(String, nullable=True)
+
+
+class ProjectAttachment(Base):
+    __tablename__ = "project_attachments"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id = Column(String, ForeignKey("projects.id"))
+    filename = Column(String)
+    file_path = Column(String)
+    section = Column(String)  # 'client', 'site', 'scope', 'schedule', 'budget'
+    uploaded_at = Column(DateTime, default=datetime.utcnow)

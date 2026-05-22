@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import os
+import shutil
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
-from datetime import date
+from datetime import date, datetime
 
 from .. import models, database
 from .auth import get_current_user
@@ -24,7 +26,7 @@ class ProjectCreate(BaseModel):
     zoning_classification: Optional[str] = None
     lot_size: Optional[int] = None
     site_notes: Optional[str] = None
-    work_areas: Optional[List[str]] = []
+    work_areas: Optional[List[str]] = None
     stories: Optional[str] = None
     exclusions: Optional[str] = None
     duration_estimate: Optional[str] = None
@@ -46,7 +48,7 @@ def create_project(project_data: ProjectCreate, db: Session = Depends(database.g
         client_id=project_data.client_id,
         manager_id=current_user.id,
         name=project_data.name,
-        status='estimating',
+        status='project_enquiry',
         site_address=project_data.site_address,
         project_type=project_data.project_type,
         square_footage=project_data.square_footage,
@@ -93,11 +95,19 @@ def get_projects(db: Session = Depends(database.get_db), current_user: models.Us
     result = []
     for p in projects:
         client = db.query(models.Client).filter(models.Client.id == p.client_id).first()
+        
+        pipeline_status = 'Pre-Construction'
+        if p.status == 'in_progress':
+            pipeline_status = 'Active Construction'
+        elif p.status in ['hand_off', 'maintenance']:
+            pipeline_status = 'Post-Construction'
+            
         result.append({
             "id": p.id,
             "name": p.name,
             "client_name": client.name if client else "Unknown",
             "status": p.status,
+            "pipeline_status": pipeline_status,
             "site_address": p.site_address,
             "project_type": p.project_type
         })
@@ -152,7 +162,7 @@ class ProjectUpdate(BaseModel):
     contingency_pct: Optional[float] = None
     retainage_pct: Optional[float] = None
     site_notes: Optional[str] = None
-    work_areas: Optional[List[str]] = []
+    work_areas: Optional[List[str]] = None
     stories: Optional[str] = None
     exclusions: Optional[str] = None
     duration_estimate: Optional[str] = None
@@ -240,7 +250,96 @@ def delete_project(project_id: str, db: Session = Depends(database.get_db), curr
     db.query(models.Invoice).filter(models.Invoice.project_id == project_id).delete()
     db.query(models.Task).filter(models.Task.project_id == project_id).delete()
     db.query(models.DailyLog).filter(models.DailyLog.project_id == project_id).delete()
+    # Clean up attachments: remove files from disk, then delete DB rows
+    attachments_to_delete = db.query(models.ProjectAttachment).filter(models.ProjectAttachment.project_id == project_id).all()
+    for att in attachments_to_delete:
+        if att.file_path and os.path.exists(att.file_path):
+            os.remove(att.file_path)
+    db.query(models.ProjectAttachment).filter(models.ProjectAttachment.project_id == project_id).delete()
     
     db.delete(project)
     db.commit()
     return {"message": "Project deleted successfully"}
+
+
+# ─── Attachment Endpoints ─────────────────────────────────────────────────────
+
+class ProjectAttachmentOut(BaseModel):
+    id: str
+    project_id: str
+    filename: str
+    section: str
+    uploaded_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+@router.post("/{project_id}/attachments", response_model=List[ProjectAttachmentOut])
+async def upload_attachments(
+    project_id: str,
+    section: str = Form(...),
+    files: List[UploadFile] = File(...),
+    db: Session = Depends(database.get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    project = db.query(models.Project).filter(models.Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    upload_dir = os.path.join("uploads", "projects", project_id)
+    os.makedirs(upload_dir, exist_ok=True)
+
+    attachments = []
+    for file in files:
+        safe_name = os.path.basename(file.filename)
+        file_path = os.path.join(upload_dir, safe_name)
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        new_att = models.ProjectAttachment(
+            project_id=project_id,
+            filename=safe_name,
+            file_path=file_path,
+            section=section
+        )
+        db.add(new_att)
+        attachments.append(new_att)
+
+    db.commit()
+    for att in attachments:
+        db.refresh(att)
+
+    return attachments
+
+
+@router.get("/{project_id}/attachments", response_model=List[ProjectAttachmentOut])
+def get_attachments(
+    project_id: str,
+    db: Session = Depends(database.get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    return db.query(models.ProjectAttachment).filter(
+        models.ProjectAttachment.project_id == project_id
+    ).all()
+
+
+@router.delete("/{project_id}/attachments/{attachment_id}")
+def delete_single_attachment(
+    project_id: str,
+    attachment_id: str,
+    db: Session = Depends(database.get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    att = db.query(models.ProjectAttachment).filter(
+        models.ProjectAttachment.id == attachment_id,
+        models.ProjectAttachment.project_id == project_id
+    ).first()
+    if not att:
+        raise HTTPException(status_code=404, detail="Attachment not found")
+
+    if att.file_path and os.path.exists(att.file_path):
+        os.remove(att.file_path)
+
+    db.delete(att)
+    db.commit()
+    return {"status": "deleted"}

@@ -11,6 +11,8 @@ export default function Team() {
     const [activeTab, setActiveTab] = useState('Employee'); // 'Employee' or 'Subcontractor'
     const [isCreating, setIsCreating] = useState(false);
     const [currentMember, setCurrentMember] = useState(null);
+    const [clients, setClients] = useState([]);
+    const [contractors, setContractors] = useState([]);
 
     // Form State
     const [firstName, setFirstName] = useState('');
@@ -18,7 +20,9 @@ export default function Team() {
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
     const [classification, setClassification] = useState('Employee'); // Admin, Employee, Subcontractor
-    const [role, setRole] = useState('project_manager'); // For Employee only
+    const [role, setRole] = useState('project_manager'); // Dynamic
+    const [clientId, setClientId] = useState('');
+    const [contractorId, setContractorId] = useState('');
 
     const fetchMembers = async () => {
         setLoading(true);
@@ -37,8 +41,34 @@ export default function Team() {
     };
 
     useEffect(() => {
-        if (user) fetchMembers();
+        if (user) {
+            fetchMembers();
+            fetchClients();
+            fetchContractors();
+        }
     }, [user]);
+
+    const fetchContractors = async () => {
+        try {
+            const res = await fetch('http://localhost:8000/api/contractors/', {
+                headers: { 'Authorization': `Bearer ${user?.token}` }
+            });
+            if (res.ok) setContractors(await res.json());
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const fetchClients = async () => {
+        try {
+            const res = await fetch('http://localhost:8000/api/clients/', {
+                headers: { 'Authorization': `Bearer ${user?.token}` }
+            });
+            if (res.ok) setClients(await res.json());
+        } catch (e) {
+            console.error(e);
+        }
+    };
 
     const handleSave = async () => {
         if (!firstName || !lastName || !email) {
@@ -56,7 +86,9 @@ export default function Team() {
             email: email,
             phone: phone,
             role: finalRole,
-            member_type: classification === 'Subcontractor' ? 'Subcontractor' : 'Employee'
+            client_id: finalRole === 'client_representative' ? (clientId || null) : null,
+            contractor_id: classification === 'Subcontractor' ? (contractorId || null) : null,
+            member_type: classification === 'Subcontractor' ? 'Subcontractor' : (classification === 'Client Representative' ? 'Client Representative' : 'Employee')
         };
 
         const isNew = !currentMember;
@@ -76,7 +108,7 @@ export default function Team() {
             if (res.ok) {
                 setIsCreating(false);
                 fetchMembers();
-                setFirstName(''); setLastName(''); setEmail(''); setPhone('');
+                setFirstName(''); setLastName(''); setEmail(''); setPhone(''); setClientId(''); setContractorId('');
             } else {
                 const err = await res.json();
                 alert(`Failed: ${err.detail || 'Could not save member'}`);
@@ -92,15 +124,18 @@ export default function Team() {
         setLastName(member.last_name || '');
         setEmail(member.email || '');
         setPhone(member.phone || '');
-        let rawRole = member.role.toLowerCase().replace(' ', '_');
+        setClientId(member.client_id || '');
+        setContractorId(member.contractor_id || '');
+        let rawRole = member.role.toLowerCase().replace(/ /g, '_');
 
         let c = 'Employee';
         if (rawRole === 'admin') c = 'Admin';
-        else if (rawRole === 'subcontractor') c = 'Subcontractor';
+        else if (rawRole === 'client_representative') c = 'Client Representative';
+        else if (['subcontractor', 'plumber', 'electrician', 'carpenter'].includes(rawRole) || member.member_type === 'Subcontractor') c = 'Subcontractor';
 
         setClassification(c);
-        setRole(c === 'Employee' ? rawRole : 'project_manager');
-        setActiveTab(c === 'Subcontractor' ? 'Subcontractor' : 'Employee');
+        setRole(c === 'Employee' ? rawRole : (c === 'Subcontractor' ? rawRole : rawRole));
+        setActiveTab(c === 'Subcontractor' ? 'Subcontractor' : (c === 'Client Representative' ? 'Client Representative' : 'Employee'));
         setIsCreating(true);
     };
 
@@ -129,9 +164,17 @@ export default function Team() {
     const colors = ["var(--teal-400)", "var(--blue-400)", "var(--amber-400)", "var(--coral-400)", "var(--gray-400)"];
 
     // Grouping for tabs
-    const displayMembers = members.filter(m => activeTab === 'Employee' ? m.role.toLowerCase() !== 'subcontractor' : m.role.toLowerCase() === 'subcontractor');
-    const empCount = members.filter(m => m.role.toLowerCase() !== 'subcontractor').length;
-    const subCount = members.filter(m => m.role.toLowerCase() === 'subcontractor').length;
+    const displayMembers = members.filter(m => {
+        const r = m.role.toLowerCase().replace(/ /g, '_');
+        if (activeTab === 'Client Representative') return r === 'client_representative';
+        if (activeTab === 'Subcontractor') return ['subcontractor', 'plumber', 'electrician', 'carpenter'].includes(r) || m.member_type === 'Subcontractor';
+        // Else Employee / Admin
+        return r !== 'client_representative' && !['subcontractor', 'plumber', 'electrician', 'carpenter'].includes(r) && m.member_type !== 'Subcontractor';
+    });
+
+    const empCount = members.filter(m => m.role.toLowerCase().replace(/ /g, '_') !== 'client_representative' && m.member_type !== 'Subcontractor' && !['subcontractor', 'plumber', 'electrician', 'carpenter'].includes(m.role.toLowerCase().replace(/ /g, '_'))).length;
+    const subCount = members.filter(m => ['subcontractor', 'plumber', 'electrician', 'carpenter'].includes(m.role.toLowerCase().replace(/ /g, '_')) || m.member_type === 'Subcontractor').length;
+    const repCount = members.filter(m => m.role.toLowerCase().replace(/ /g, '_') === 'client_representative').length;
 
     return (
         <div className="content">
@@ -140,8 +183,15 @@ export default function Team() {
                     <h2 style={{ fontSize: "24px", color: "var(--color-text-primary)", fontWeight: "600", marginBottom: "4px" }}>Team & subcontractors</h2>
                     <p style={{ fontSize: "14px", color: "var(--color-text-secondary)" }}>Manage your internal roster and subcontractor network</p>
                 </div>
-                <button className="btn btn-primary" onClick={() => { setCurrentMember(null); setFirstName(''); setLastName(''); setEmail(''); setPhone(''); setIsCreating(true); }} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                    <Plus size={16} /> Add {activeTab === 'Employee' ? 'Member' : 'Subcontractor'}
+                <button className="btn btn-primary" onClick={() => {
+                    setCurrentMember(null); setFirstName(''); setLastName(''); setEmail(''); setPhone(''); setClientId(''); setContractorId('');
+                    setClassification(activeTab === 'Subcontractor' ? 'Subcontractor' : (activeTab === 'Client Representative' ? 'Client Representative' : 'Employee'));
+                    if (activeTab === 'Client Representative') setRole('client_representative');
+                    else if (activeTab === 'Subcontractor') setRole('subcontractor');
+                    else setRole('project_manager');
+                    setIsCreating(true);
+                }} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <Plus size={16} /> Add {activeTab === 'Employee' ? 'Member' : (activeTab === 'Client Representative' ? 'Client Representative' : 'Subcontractor')}
                 </button>
             </div>
 
@@ -157,6 +207,12 @@ export default function Team() {
                     style={{ paddingBottom: "12px", cursor: "pointer", fontSize: "14px", fontWeight: activeTab === 'Subcontractor' ? "500" : "normal", color: activeTab === 'Subcontractor' ? "var(--amber-600)" : "var(--color-text-secondary)", borderBottom: activeTab === 'Subcontractor' ? "2px solid var(--amber-400)" : "2px solid transparent" }}
                 >
                     Subcontractors ({subCount})
+                </div>
+                <div
+                    onClick={() => setActiveTab('Client Representative')}
+                    style={{ paddingBottom: "12px", cursor: "pointer", fontSize: "14px", fontWeight: activeTab === 'Client Representative' ? "500" : "normal", color: activeTab === 'Client Representative' ? "var(--amber-600)" : "var(--color-text-secondary)", borderBottom: activeTab === 'Client Representative' ? "2px solid var(--amber-400)" : "2px solid transparent" }}
+                >
+                    Client Representatives ({repCount})
                 </div>
             </div>
 
@@ -187,19 +243,67 @@ export default function Team() {
 
                         <div className="field-group">
                             <label style={labelStyle}>Classification</label>
-                            <select style={inputStyle} value={classification} onChange={e => setClassification(e.target.value)}>
+                            <select style={inputStyle} value={classification} onChange={e => {
+                                setClassification(e.target.value);
+                                if (e.target.value === 'Admin') setRole('admin');
+                                else if (e.target.value === 'Subcontractor') setRole('subcontractor');
+                                else if (e.target.value === 'Client Representative') setRole('client_representative');
+                                else setRole('project_manager');
+                            }}>
                                 <option value="Admin">Admin</option>
                                 <option value="Employee">Employee (Internal Base)</option>
                                 <option value="Subcontractor">Subcontractor (External)</option>
+                                <option value="Client Representative">Client Representative</option>
                             </select>
                         </div>
 
-                        {classification === 'Employee' && (
+                        {classification !== 'Admin' && (
                             <div className="field-group">
                                 <label style={labelStyle}>System Role</label>
                                 <select style={inputStyle} value={role} onChange={e => setRole(e.target.value)}>
-                                    <option value="project_manager">Project Manager</option>
-                                    <option value="foreman">Site Foreman</option>
+                                    {classification === 'Employee' && (
+                                        <>
+                                            <option value="project_manager">Project Manager</option>
+                                            <option value="foreman">Site Foreman</option>
+                                            <option value="site_coordinator">Site Coordinator</option>
+                                            <option value="architect">Architect</option>
+                                            <option value="engineer">Engineer</option>
+                                        </>
+                                    )}
+                                    {classification === 'Subcontractor' && (
+                                        <>
+                                            <option value="subcontractor">Subcontractor (General)</option>
+                                            <option value="architect">Architect</option>
+                                            <option value="engineer">Engineer</option>
+                                            <option value="plumber">Plumber</option>
+                                            <option value="electrician">Electrician</option>
+                                            <option value="carpenter">Carpenter</option>
+                                        </>
+                                    )}
+                                </select>
+                            </div>
+                        )}
+
+                        {role === 'client_representative' && (
+                            <div className="field-group" style={{ gridColumn: "span 2" }}>
+                                <label style={labelStyle}>Assigned Client Account <span style={{ color: "var(--amber-600)" }}>*</span></label>
+                                <select style={inputStyle} value={clientId} onChange={e => setClientId(e.target.value)}>
+                                    <option value="">-- Select Client --</option>
+                                    {clients.map(c => (
+                                        <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+
+                        {classification === 'Subcontractor' && (
+                            <div className="field-group" style={{ gridColumn: "span 2" }}>
+                                <label style={labelStyle}>Assigned Vendor Company (General Contractor / Subcontractor) Account</label>
+                                <select style={inputStyle} value={contractorId} onChange={e => setContractorId(e.target.value)}>
+                                    <option value="">-- Unassigned (Independent Contractor) --</option>
+                                    {contractors.map(c => (
+                                        <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
                                 </select>
                             </div>
                         )}

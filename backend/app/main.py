@@ -1,18 +1,27 @@
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
+import os
 
 from . import models, database
-from .routers import auth, projects, clients, team
+from .routers import auth, projects, clients, team, contractors
 
 # Create tables matching our models directly (in prod use Alembic)
 models.Base.metadata.create_all(bind=database.engine)
+
+# Ensure uploads directory exists
+os.makedirs("uploads", exist_ok=True)
 
 app = FastAPI(title="REMan API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # In production, restrict to frontend URLs
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -22,6 +31,10 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(projects.router, prefix="/api")
 app.include_router(clients.router, prefix="/api")
 app.include_router(team.router, prefix="/api")
+app.include_router(contractors.router, prefix="/api")
+
+# Serve uploaded files statically at /uploads/<path>
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 @app.get("/")
 def read_root():

@@ -1,0 +1,77 @@
+***************************************
+Generative AI and ML - Capstone Project
+***************************************
+
+
+Projects Tasks:
+1) Translate one language into another language
+2) Text to Speech(mp3) Translation 
+3) Web-application by using Streamlit framework
+4) Upload file and perform above first two tasks. (Extra) 
+
+
+Two Approach:
+1) Watch and do later
+2) Paralley you guys can do
+
+C = Clear 
+NC = Not Clear 
+
+
+Pre-request:
+
+1) Python libs
+	streamlit
+	google-generativeai 
+	python-dotenv
+	langchain 
+	pyPDF2 
+
+requirements.txt
+streamlit
+google-generativeai
+python-dotenv
+langchain 
+pyPDF2 
+
+pip install -r requirements.txt
+
+
+2) Gemini API Key.
+	https://aistudio.google.com/app/api-keys
+		1) Create the New project 
+		2) Create the Key and attach to the project
+		3) Get the API Key
+	
+To get the list of GEMINI API Models:
+https://ai.google.dev/gemini-api/docs/models
+
+# List of ISO  Language code
+https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes
+
+
+python-dotenv
+
+VSCode 	 IDE 
+
+Project Step by Step Implementation:
+
+1) Necessary Libs 
+
+2) Load Environment Variables
+
+3) Configure my GEMINI API key 
+
+4) Function: Translate text using Gemini 
+
+5) Function: Extract Text from Uploaded file (Extra)
+
+6) Function:  Convert text to speech 
+
+7) Streamlit API UI 
+		Wrappper UI to call all above functions. 
+
+How to run the web applicaiton:
+# Execute the program
+# streamlit run capstone_project.py
+	

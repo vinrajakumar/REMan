@@ -49,6 +49,10 @@ export default function Sidebar({ metrics }) {
                     <Contact size={18} />
                     Clients
                 </NavLink>
+                <NavLink to="/contractors" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
+                    <Contact size={18} />
+                    General Contractors
+                </NavLink>
             </div>
 
             <div className="sidebar-user">
